@@ -80,9 +80,10 @@ runner creates one, as described below. A run:
    `agentMemoryDream: true` are skipped.
 2. Runs `/dream` with the session list in one long-lived dream session, whose ID
    is in `~/.local/state/agent-memory-dream/session-id`. It sets the session's
-   agent to `memory-dream` and its model to `claude-agent/opus` with the `xhigh`
-   variant on each run. If the session is gone, it creates a new one in
-   `~/agent-memory` with the metadata `agentMemoryDream: true` and saves its ID.
+   agent to `memory-dream` and its model to `opencode-go/deepseek-v4.1-flash`
+   with the `high` variant on each run. If the session is gone, it creates a
+   new one in `~/agent-memory` with the metadata `agentMemoryDream: true` and
+   saves its ID.
 3. Waits for it to finish and logs the summary to
    `~/Library/Logs/agent-memory-dream.log` on macOS, or
    `~/.local/state/agent-memory-dream/dream.log` elsewhere. On success it writes
