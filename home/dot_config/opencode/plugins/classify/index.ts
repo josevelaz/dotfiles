@@ -1,8 +1,12 @@
 import { Plugin } from "@opencode/plugin"
 
-const MODEL = "opencode/jev-1.13-free"
-const PROVIDER = "opencode"
-const MODEL_ID = "jev-1.13-free"
+const TEXT_MODEL = { providerID: "opencode", id: "jev-1.13-free" } as const
+const IMAGE_MODEL = { providerID: "opencode-go", id: "jev-1.14" } as const
+const IMAGE_MIMES = ["image/png", "image/jpeg"] as const
+const BASE64_PATTERN = "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$"
+const BASE64 = new RegExp(BASE64_PATTERN)
+
+type ImagePart = { type: "file"; mime: (typeof IMAGE_MIMES)[number]; data: string }
 
 type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue }
 
@@ -145,9 +149,10 @@ const answerSchema: Record<string, unknown> = {
 const inputSchema: Record<string, unknown> = {
   type: "object",
   additionalProperties: false,
-  required: ["input", "questions"],
+  required: ["questions"],
   properties: {
     input: {
+      description: "Text or JSON evidence. Required unless images are provided.",
       anyOf: [
         { type: "string" },
         { type: "number" },
@@ -155,6 +160,19 @@ const inputSchema: Record<string, unknown> = {
         { type: "object" },
         { type: "array" },
       ],
+    },
+    images: {
+      type: "array",
+      description: "PNG or JPEG evidence. Each side must be 280 to 1568 pixels.",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["mime", "data"],
+        properties: {
+          mime: { enum: IMAGE_MIMES },
+          data: { type: "string", minLength: 1, pattern: BASE64_PATTERN, description: "Standard padded base64 without a data URL prefix." },
+        },
+      },
     },
     questions: {
       type: "array",
@@ -247,7 +265,10 @@ const outputSchema: Record<string, unknown> = {
   additionalProperties: false,
   required: ["model", "answers", "results"],
   properties: {
-    model: { type: "string", const: MODEL },
+    model: {
+      type: "string",
+      enum: [`${TEXT_MODEL.providerID}/${TEXT_MODEL.id}`, `${IMAGE_MODEL.providerID}/${IMAGE_MODEL.id}`],
+    },
     answers: { type: "array", items: answerSchema },
     results: { type: "object", additionalProperties: answerSchema },
   },
@@ -271,6 +292,22 @@ function normalizeInput(value: unknown): { type: "text"; text: string } | { type
   if (value === undefined || value === null) throw new Error("input is required")
   if (typeof value === "string") return { type: "text", text: value }
   return { type: "json", value: value as JsonValue }
+}
+
+function normalizeImages(value: unknown): ImagePart[] {
+  if (value === undefined) return []
+  if (!Array.isArray(value)) throw new Error("images must be an array")
+  return value.map((image, index) => {
+    const label = `images[${index}]`
+    const { mime, data } = asObject(image, label)
+    if (mime !== "image/png" && mime !== "image/jpeg") {
+      throw new Error(`${label}.mime must be image/png or image/jpeg`)
+    }
+    if (typeof data !== "string" || !data || !BASE64.test(data)) {
+      throw new Error(`${label}.data must be standard padded base64 without a data URL prefix`)
+    }
+    return { type: "file", mime, data }
+  })
 }
 
 function normalizeCriteria(value: unknown, label: string): { true?: string; false?: string } | undefined {
@@ -412,20 +449,22 @@ export default Plugin.define({
       editor.add({
         name: "classify",
         description:
-          "Triage, screen, or audit text or JSON inside execute using OpenCode's free Jev 1.13 decision model (opencode/jev-1.13-free), returning only verdicts or matches to context. Evaluates predicate (yes/no), choice (one of a set), and score (ordered rubric) questions in parallel in one call. Rules: pass one named question per item for lists (single array-wide questions collapse to one verdict); phrase predicates positively and use choice for mutually exclusive labels; dedupe noisy logs in JS before calling.",
+          "Triage, screen, or audit evidence inside execute and return only verdicts or matches. Text and JSON use free Jev 1.13; PNG or JPEG images use Jev 1.14 and count toward OpenCode Go usage. Use one named question per item, positive predicates for yes/no, choice for mutually exclusive labels, and score for an ordered rubric. Dedupe logs in JS first.",
         options: { codemode: { pinned: true } },
         input: inputSchema,
         output: outputSchema,
         async execute(raw, context) {
           const args = asObject(raw, "classify input")
-          if (!("input" in args)) throw new Error("input is required")
-          const input = normalizeInput(args.input)
+          const images = normalizeImages(args.images)
+          const input = "input" in args ? [normalizeInput(args.input), ...images] : images
+          if (input.length === 0) throw new Error("Provide input or at least one image")
           const questions = normalizeQuestions(args.questions)
+          const model = images.length > 0 ? IMAGE_MODEL : TEXT_MODEL
 
           const response = await ctx.experimental.generate.decisions(
             {
-              model: { providerID: PROVIDER, id: MODEL_ID },
-              input: [input],
+              model,
+              input,
               questions,
             },
             { signal: context.signal },
@@ -433,7 +472,7 @@ export default Plugin.define({
 
           const answers = response.answers.map(toAnswer)
           const output = {
-            model: MODEL,
+            model: `${model.providerID}/${model.id}`,
             answers,
             results: Object.fromEntries(answers.map((answer) => [answer.name, answer])),
           }
@@ -441,7 +480,7 @@ export default Plugin.define({
           return {
             output,
             content: JSON.stringify(output),
-            metadata: { model: MODEL, questionCount: questions.length },
+            metadata: { model: output.model, questionCount: questions.length },
           }
         },
       })

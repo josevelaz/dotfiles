@@ -2,7 +2,20 @@
 
 An OpenCode V2 server plugin that registers a `classify` tool for Code Mode.
 
-The tool sends text or JSON data to OpenCode's free decision model, `opencode/jev-1.13-free`. You pass a list of questions and get typed answers back in one call. The model evaluates every question in parallel.
+The tool sends text, JSON, or images to a decision model. You pass a list of questions and get typed answers back in one call. The model evaluates every question in parallel.
+
+## Routing
+
+Text and JSON alone go to `opencode/jev-1.13-free`, which costs nothing.
+
+Image-only and mixed calls go to `opencode-go/jev-1.14` and count toward OpenCode Go usage. Provide `input`, at least one image, or both.
+
+### Images
+
+`images` is an optional array. Each entry carries:
+
+- `mime`: `"image/png"` or `"image/jpeg"`. Each side must be 280 to 1568 pixels.
+- `data`: standard padded base64, with no `data:` URL prefix.
 
 ## Questions
 
@@ -18,7 +31,7 @@ Each question needs a unique `name` and non-empty `instructions`. If the model c
 
 The tool returns:
 
-- `model`: always `opencode/jev-1.13-free`.
+- `model`: the model that answered, `opencode/jev-1.13-free` or `opencode-go/jev-1.14`.
 - `answers`: an ordered array of typed answers.
 - `results`: the same answers keyed by question name.
 
@@ -47,6 +60,27 @@ const result = await tools.classify({
     },
   ],
 })
+```
+
+### Image example
+
+Use images when the answer depends on what's visible. Replace the sample path with a PNG on your machine.
+
+```ts
+const image = Bun.file("/absolute/path/to/chart.png")
+const data = Buffer.from(await image.arrayBuffer()).toString("base64")
+
+const result = await tools.classify({
+  images: [{ mime: "image/png", data }],
+  questions: [
+    {
+      type: "predicate",
+      name: "failure_rate_below_threshold",
+      instructions: "Does the chart show a failure rate below 1%?",
+    },
+  ],
+})
+return result.results.failure_rate_below_threshold
 ```
 
 ## Setup
