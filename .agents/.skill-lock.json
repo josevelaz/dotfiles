@@ -247,6 +247,16 @@
       "skillFolderHash": "6d0838b0f09bae5d0e9fc971d81eacf874a862df",
       "installedAt": "2026-11-19T04:05:05.821Z",
       "updatedAt": "2026-11-19T04:05:05.821Z"
+    },
+    "statechart": {
+      "source": "cursor/plugins",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/cursor/plugins.git",
+      "commit": "b7b93c36be9bcc36a74db438e0fd385d660bc559",
+      "skillPath": "harness/pstack/claude-code/skills/statechart/SKILL.md",
+      "skillFolderHash": "d3d60f78916e8c17a598c39738e45ab419603f06",
+      "installedAt": "2026-11-29T01:52:35.999Z",
+      "updatedAt": "2026-11-29T01:52:35.999Z"
     }
   },
   "lastSelectedAgents": [
