@@ -471,6 +471,21 @@ export default Plugin.define({
   async setup(ctx) {
     const repos = configuredRepos(ctx.options)
     const mode = configuredSync(ctx.options)
+    const toolOutputRoot = join(homedir(), ".local", "share", "opencode", "tool-output", "*")
+    await ctx.agent.transform((editor) => {
+      editor.update("memory-dream", (agent) => {
+        agent.description = "Nightly memory dream: reads past sessions and tidies agent memory through Code Mode. Can use only the memory tools."
+        agent.mode = "primary"
+        agent.hidden = true
+        agent.permissions = [
+          { action: "*", resource: "*", effect: "deny" },
+          { action: "execute", resource: "*", effect: "allow" },
+          { action: MEMORY_NAMESPACE, resource: "*", effect: "allow" },
+          { action: "read", resource: toolOutputRoot, effect: "allow" },
+          { action: "external_directory", resource: toolOutputRoot, effect: "allow" },
+        ]
+      })
+    })
     for (const repo of repos) void prepare(repo, mode).catch(() => {})
     void pruneFlags().catch(() => {})
 
@@ -482,15 +497,14 @@ export default Plugin.define({
     }
 
     const nightlySessions = new Map<string, Promise<boolean>>()
-    const isNightlyDream = (sessionID: string): Promise<boolean> => {
-      const known = nightlySessions.get(sessionID)
-      if (known) return known
-      const lookup = ctx.session.get({ sessionID }).then((session) => session.metadata?.[NIGHTLY_METADATA_KEY] === true)
-      nightlySessions.set(sessionID, lookup)
-      return lookup.catch(() => {
-        nightlySessions.delete(sessionID)
-        return false
-      })
+    const isNightlyDream = (sessionID: string, strict = false): Promise<boolean> => {
+      let lookup = nightlySessions.get(sessionID)
+      if (!lookup) {
+        lookup = ctx.session.get({ sessionID }).then((session) => session.metadata?.[NIGHTLY_METADATA_KEY] === true)
+        nightlySessions.set(sessionID, lookup)
+        void lookup.catch(() => nightlySessions.delete(sessionID))
+      }
+      return strict ? lookup : lookup.catch(() => false)
     }
 
     const lintReport = async (): Promise<string> => {
@@ -694,7 +708,7 @@ export default Plugin.define({
         execute: async ({ sessionID, prompt, delivery }) => {
           const report = `Lint report:\n${await lintReport()}`
           const notes = prompt.text.trim()
-          const text = (await isNightlyDream(sessionID))
+          const text = (await isNightlyDream(sessionID, true))
             ? `${NIGHTLY_DREAM_PROMPT.replaceAll("TODAY", today())}\n\n${report}\n\nSessions to review:\n${(await withFlagCounts(notes)) || "None."}`
             : `${DREAM_PROMPT}\n\n${report}${notes ? `\n\nUser notes: ${notes}` : ""}`
           await ctx.session.prompt({ ...prompt, sessionID, text, delivery })

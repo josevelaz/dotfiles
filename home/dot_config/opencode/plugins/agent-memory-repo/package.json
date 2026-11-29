@@ -9,7 +9,7 @@
     "./rpc": "./rpc.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit --strict --skipLibCheck --target ES2022 --module ESNext --moduleResolution bundler --lib ES2022,DOM --types node index.ts"
+    "typecheck": "tsc --noEmit --strict --skipLibCheck --target ES2022 --module ESNext --moduleResolution bundler --lib ES2022,DOM --types node index.ts dream.ts"
   },
   "dependencies": {
     "@opencode/plugin": "2.3.0",

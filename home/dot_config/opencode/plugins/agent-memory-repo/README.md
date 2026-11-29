@@ -62,33 +62,53 @@ plugin will refuse memory writes until the repo is clean.
 
 ## Scheduled dream
 
-A launchd job, `com.jose.dotfiles.agent-memory-dream`, runs
-`~/dotfiles/.local/bin/agent-memory-dream` every four hours: 03:00, 07:00,
-11:00, 15:00, 19:00, and 23:00. If the Mac is asleep, it runs when the Mac
-wakes. A run with no new sessions exits without calling a model. The script:
+OpenCode's native automation runs the dream every four hours: 03:00, 07:00,
+11:00, 15:00, 19:00, and 23:00, in local time. The plugin does not register it
+when it loads, so only the machine where you run `enable` gets the schedule.
 
-1. Lists root sessions from every directory updated since the last successful
-   run (the last 24 hours on the first run), oldest first, up to 30.
-2. Runs `/dream` with the session list in one long-lived dream session, whose
-   ID is in `~/.local/state/agent-memory-dream/session-id`. It sets the
-   session's agent to `memory-dream` and its model to `claude-agent/opus` with
-   the `high` variant on each run. If the session is gone, it creates a new one in `~/agent-memory`
-   with the session metadata `agentMemoryDream: true` and saves its ID.
-3. Waits for it to finish, logs the summary to
-   `~/Library/Logs/agent-memory-dream.log`, and records a mark in
-   `~/.local/state/agent-memory-dream/last-success-ms`: the run time, or the
-   last reviewed session's update time when more than 30 sessions were
+The automation is a shell action that calls the runner bundled with this
+plugin. The runner lives in this folder as `dream.ts`; nothing depends on
+`~/.local/bin/agent-memory-dream` or a launchd job. A run with no new sessions
+exits without calling a model. The automation needs a session to own it; the
+runner creates one, as described below. A run:
+
+1. Lists root sessions updated since the last successful run (24 hours on the
+   first run), oldest first, up to 30. It follows `cursor.next` until it reaches
+   the checkpoint, so an old checkpoint cannot hide sessions behind the newest
+   page. If the history does not reach the checkpoint after 100 pages, the run
+   fails and leaves the checkpoint unchanged. Sessions with the metadata
+   `agentMemoryDream: true` are skipped.
+2. Runs `/dream` with the session list in one long-lived dream session, whose ID
+   is in `~/.local/state/agent-memory-dream/session-id`. It sets the session's
+   agent to `memory-dream` and its model to `claude-agent/opus` with the `xhigh`
+   variant on each run. If the session is gone, it creates a new one in
+   `~/agent-memory` with the metadata `agentMemoryDream: true` and saves its ID.
+3. Waits for it to finish and logs the summary to
+   `~/Library/Logs/agent-memory-dream.log` on macOS, or
+   `~/.local/state/agent-memory-dream/dream.log` elsewhere. On success it writes
+   a mark to `~/.local/state/agent-memory-dream/last-success-ms`: the run time,
+   or the last reviewed session's update time when more than 30 sessions were
    waiting, so the rest are reviewed in the next run. A failure shows a
-   notification and leaves the mark unchanged, so the next run covers the
-   same sessions.
-4. After a successful run, compacts the dream session so it stays small
-   between runs. A failed compaction is logged but does not fail the run.
+   notification and leaves the mark unchanged, so the next run covers the same
+   sessions.
+4. After a successful run, compacts the dream session so it stays small between
+   runs. A failed compaction is logged but does not fail the run.
 
-The `memory-dream` agent, defined in `opencode.jsonc`, denies every permission
-except `execute`, `memory`, and `read` inside
-`~/.local/share/opencode/tool-output/`, where OpenCode saves tool output it
-cuts off. The plugin also drops every direct tool except `execute` and `read`
-in dream sessions.
+Set `AGENT_MEMORY_DIR` when enabling the routine or running it by hand to use a
+different memory repo. The routine saves that directory in its command. The
+default is `~/agent-memory`.
+
+The automation also needs a session to own it. The runner creates one titled
+`Agent memory dream schedule` in `~/agent-memory`, with the metadata
+`agentMemoryDream: true`, and permissions that deny everything except the exact
+shell command that starts the runner. It never receives a model prompt. The
+automation record stores this owner session's ID, so no extra state file is
+needed. On later `enable` runs the runner reuses the owner from the record.
+
+The plugin defines the `memory-dream` agent at load time. The agent can use
+`execute` and `memory`, and read files under `~/.local/share/opencode/tool-output/`,
+where OpenCode saves tool output it cuts off. The plugin keeps only `execute`
+and `read` as direct tools in dream sessions.
 
 OpenCode cuts off tool results over 51,200 bytes by default. Dream sessions run
 in `~/agent-memory`, so `~/agent-memory/.opencode/opencode.jsonc` raises the
@@ -109,21 +129,58 @@ their inputs (up to 1,000 characters) and results (start and end, 600
 characters), and shell commands. Results let the dream check notes against
 what actually happened. Transcripts over 150,000 characters lose their middle.
 
+### Enable
+
+After `chezmoi apply`, load the plugin and register the schedule on this machine:
+
+```sh
+opencode reload
+bun ~/.config/opencode/plugins/agent-memory-repo/dream.ts enable
+```
+
+If `bun` is a mise shim that refuses the config, run the absolute bun binary
+instead: `~/.local/share/mise/installs/bun/latest/bin/bun`. The runner records
+that stable bun path in the automation, so bun upgrades do not require another
+`enable`.
+
+`enable` is idempotent. It creates the owner session if needed, creates the
+cron automation, resumes a paused one, and replaces one whose command,
+schedule, time zone, or owner is out of date. It prints the automation ID,
+status, next run, and command. An existing active automation is paused before
+its replacement is created, so a failed registration leaves the old one
+paused rather than firing with stale settings.
+
+### Disable
+
+```sh
+bun ~/.config/opencode/plugins/agent-memory-repo/dream.ts disable
+```
+
+`disable` pauses the automation and keeps the record. Run `enable` to resume.
+To remove it completely, delete the automation in OpenCode's automations view;
+`enable` will create a fresh one.
+
+### Inspect
+
+```sh
+bun ~/.config/opencode/plugins/agent-memory-repo/dream.ts status
+opencode api get /api/experimental/automation
+tail -n 100 ~/Library/Logs/agent-memory-dream.log
+```
+
+`status` prints the automation record, whether it matches this checkout's
+runner and schedule, the owner session, the checkpoint, the dream session, and
+the log path. On Linux the log is
+`~/.local/state/agent-memory-dream/dream.log`.
+
+Run a dream now without waiting for the schedule:
+
+```sh
+bun ~/.config/opencode/plugins/agent-memory-repo/dream.ts run
+```
+
 After you change the plugin, run `opencode reload` so the background service,
-which the scheduled job uses, loads the new code.
-
-Run it now with:
-
-```sh
-launchctl kickstart gui/$(id -u)/com.jose.dotfiles.agent-memory-dream
-```
-
-Install it on a new machine with:
-
-```sh
-ln -sf ../../dotfiles/Library/LaunchAgents/com.jose.dotfiles.agent-memory-dream.plist ~/Library/LaunchAgents/
-launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.jose.dotfiles.agent-memory-dream.plist
-```
+which owns the automation and runs the dream, loads the new code.
 
 ## Sync
 
@@ -164,6 +221,6 @@ bun install
 bun run typecheck
 ```
 
-`typecheck` covers the server plugin only. `tui.tsx` also needs
+`typecheck` covers the server plugin and the dream runner. `tui.tsx` also needs
 `@opentui/core`, `@opentui/solid`, `@opencode/theme`, and `solid-js`, which
 OpenCode provides at runtime.

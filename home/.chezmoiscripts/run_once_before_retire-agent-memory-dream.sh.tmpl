@@ -1,0 +1,12 @@
+#!/bin/bash
+set -euo pipefail
+{{ if eq .chezmoi.os "darwin" -}}
+service="gui/$(id -u)/com.jose.dotfiles.agent-memory-dream"
+if launchctl print "$service" >/dev/null 2>&1; then
+	launchctl bootout "$service"
+fi
+{{ else if eq .chezmoi.os "linux" -}}
+if [ -f "$HOME/.config/systemd/user/agent-memory-dream.timer" ]; then
+	systemctl --user disable --now agent-memory-dream.timer
+fi
+{{ end -}}

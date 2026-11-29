@@ -1,0 +1,8 @@
+.local/bin/agent-memory-dream
+{{- if eq .chezmoi.os "darwin" }}
+Library/LaunchAgents/com.jose.dotfiles.agent-memory-dream.plist
+{{- end }}
+{{- if eq .chezmoi.os "linux" }}
+.config/systemd/user/agent-memory-dream.service
+.config/systemd/user/agent-memory-dream.timer
+{{- end }}

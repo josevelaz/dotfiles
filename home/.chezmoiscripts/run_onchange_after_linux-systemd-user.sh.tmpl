@@ -1,7 +1,5 @@
 {{ if eq .chezmoi.os "linux" -}}
 #!/bin/bash
-# agent-memory-dream.service {{ include "dot_config/systemd/user/agent-memory-dream.service" | sha256sum }}
-# agent-memory-dream.timer   {{ include "dot_config/systemd/user/agent-memory-dream.timer" | sha256sum }}
 # sync-skills.service {{ include "dot_config/systemd/user/sync-skills.service.tmpl" | sha256sum }}
 # sync-skills.path {{ include "dot_config/systemd/user/sync-skills.path.tmpl" | sha256sum }}
 # dotfiles-sync.service {{ include "dot_config/systemd/user/dotfiles-sync.service.tmpl" | sha256sum }} {{ .sync | toJson | sha256sum }}
@@ -13,9 +11,4 @@ systemctl --user start sync-skills.service
 systemctl --user enable dotfiles-sync.service
 systemctl --user --no-block restart dotfiles-sync.service
 
-if git -C "$HOME/agent-memory" rev-parse --git-dir >/dev/null 2>&1; then
-	systemctl --user enable --now agent-memory-dream.timer
-else
-	echo "chezmoi: ~/agent-memory is not a git repository; agent-memory-dream.timer stays disabled" >&2
-fi
 {{ end -}}
