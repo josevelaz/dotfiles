@@ -412,7 +412,7 @@ export default Plugin.define({
       editor.add({
         name: "classify",
         description:
-          "Classify text or JSON data with OpenCode's free Jev 1.13 decision model (opencode/jev-1.13-free). Evaluates multiple predicate (yes/no), choice (one of a set), and score (ordered rubric) questions in parallel in one call. Returns typed answers with calibrated probabilities as an ordered answers array and a results object keyed by question name.",
+          "Triage, screen, or audit text or JSON inside execute using OpenCode's free Jev 1.13 decision model (opencode/jev-1.13-free), returning only verdicts or matches to context. Evaluates predicate (yes/no), choice (one of a set), and score (ordered rubric) questions in parallel in one call. Rules: pass one named question per item for lists (single array-wide questions collapse to one verdict); phrase predicates positively and use choice for mutually exclusive labels; dedupe noisy logs in JS before calling.",
         options: { codemode: { pinned: true } },
         input: inputSchema,
         output: outputSchema,

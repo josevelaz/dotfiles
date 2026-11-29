@@ -87,3 +87,11 @@ Executor works like Code Mode. Its apps expose tools under `tools.<app-slug>.<to
 - When a call pauses for approval or input, show the request to the user and resume it. Never repeat the call or rerun the program.
 - Credentials go only through Executor's connection links. Never ask for secrets in chat or put them in code.
 - If no app provides what you need, search the catalog and propose the match to install or import. Propose building a new app only when nothing fits; read the `app-authoring` skill first.
+
+# Classify
+
+When work inside `execute` involves **triage**, **screening**, or **auditing** over large or multi-item text or JSON, run `tools.classify` inside the same script and return only verdicts or matches to context:
+
+- **Triage**: CI failure summaries, test/lint logs, network captures, console errors, or diffs from `tools.shell`, `tools.browse`, or MCP tools.
+- **Screen**: 2+ docs/web pages, large files/memory notes, or candidate lists (search results, comments, branches) fetched via `fetch`, `Bun.file`, or MCP tools.
+- **Audit**: prose, emails, or artifacts checked against an explicit rubric or acceptance criteria.
