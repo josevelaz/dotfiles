@@ -62,9 +62,9 @@ plugin will refuse memory writes until the repo is clean.
 
 ## Scheduled dream
 
-OpenCode's native automation runs the dream every four hours: 03:00, 07:00,
-11:00, 15:00, 19:00, and 23:00, in local time. The plugin does not register it
-when it loads, so only the machine where you run `enable` gets the schedule.
+OpenCode's native automation runs the dream daily at 6:00 a.m. local time.
+The plugin does not register it when it loads, so only the machine where you
+run `enable` gets the schedule.
 
 The automation is a shell action that calls the runner bundled with this
 plugin. The runner lives in this folder as `dream.ts`; nothing depends on
