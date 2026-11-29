@@ -1,3 +1,4 @@
+.config/opencode/plugins/tokeneconomizer
 .local/bin/agent-memory-dream
 {{- if eq .chezmoi.os "darwin" }}
 Library/LaunchAgents/com.jose.dotfiles.agent-memory-dream.plist
