@@ -1,6 +1,6 @@
 # Print an optspec for argparse to handle cmd's options that are independent of any subcommand.
 function __fish_grok_global_optspecs
-	string join \n v/version cwd= add-dir= leader-socket= debug debug-file= always-approve trust allow= deny= p/single= prompt-json= prompt-file= verbatim output-format= include-partial-messages json-schema= m/model= reasoning-effort= rules= compaction-mode= compaction-detail= system-prompt-override= system-prompt-file= r/resume= load= c/continue s/session-id= fork-session w/worktree= worktree-ref= restore-code no-plan no-subagents no-ask-user experimental-memory no-memory memory-flush agent= agents= tools= disallowed-tools= header= exclude-workspace-context endless-retries retry-all-inference-errors harness= conversation-history-file= mode= max-turns= permission-mode= disable-web-search no-wait-for-background background-wait-timeout= background-shell-timeout= sandbox= storage-mode= client-identifier= hunk-tracker-mode= terminal fs-read fs-write no-auto-update todo-gate installer= no-alt-screen minimal fullscreen log-sampling force-login oauth leader no-leader f/force plan auto-review disable-indexing h/help
+	string join \n v/version cwd= add-dir= leader-socket= debug debug-file= always-approve trust allow= deny= p/single= prompt-json= prompt-file= verbatim output-format= include-partial-messages json-schema= m/model= reasoning-effort= rules= compaction-mode= compaction-detail= system-prompt-override= system-prompt-file= r/resume= load= c/continue s/session-id= fork-session w/worktree= worktree-ref= restore-code no-plan no-subagents no-ask-user experimental-memory no-memory memory-flush agent= agents= tools= disallowed-tools= header= exclude-workspace-context endless-retries retry-all-inference-errors harness= conversation-history-file= mode= max-turns= permission-mode= disable-web-search no-wait-for-background background-wait-timeout= background-shell-timeout= sandbox= storage-mode= client-identifier= hunk-tracker-mode= terminal fs-read fs-write no-auto-update todo-gate installer= no-alt-screen minimal fullscreen log-sampling force-login oauth leader no-leader f/force plan auto-review exclude-tools= image= plugin-dir= disable-indexing h/help
 end
 
 function __fish_grok_needs_command
@@ -58,7 +58,7 @@ complete -c grok -n "__fish_grok_needs_command" -l header -d 'Header to add to e
 complete -c grok -n "__fish_grok_needs_command" -l harness -d 'Internal harness override for each turn (headless, daemon sessions only)' -r
 complete -c grok -n "__fish_grok_needs_command" -l conversation-history-file -d 'File of prior messages the first prompt carries (headless, daemon sessions only)' -r -F
 complete -c grok -n "__fish_grok_needs_command" -l mode -d 'Conversation mode the session starts in (headless, daemon sessions only)' -r -f -a "ask\t'Read-only questions and answers'
-plan\t'The same as `--permission-mode plan`, which parsing turns it into'"
+plan\t'Parsing turns this into `--permission-mode plan`'"
 complete -c grok -n "__fish_grok_needs_command" -l max-turns -d 'Maximum number of agent turns' -r
 complete -c grok -n "__fish_grok_needs_command" -l permission-mode -d 'Permission mode' -r -f -a "default\t''
 acceptEdits\t''
@@ -73,6 +73,9 @@ complete -c grok -n "__fish_grok_needs_command" -l storage-mode -d 'Session stor
 complete -c grok -n "__fish_grok_needs_command" -l client-identifier -d 'Override the client identifier sent to the agent' -r
 complete -c grok -n "__fish_grok_needs_command" -l hunk-tracker-mode -d 'Hunk tracker mode: agent_only, all_dirty, or off ("disabled" is an alias for off, which turns the hunk tracker off entirely)' -r
 complete -c grok -n "__fish_grok_needs_command" -l installer -d 'Set the installer field in config.toml' -r
+complete -c grok -n "__fish_grok_needs_command" -l exclude-tools -d '`--disallowed-tools`, once per tool or as a comma list. An entry that removes nothing refuses the run' -r
+complete -c grok -n "__fish_grok_needs_command" -l image -d 'An image file to attach after the headless prompt, once per image' -r -F
+complete -c grok -n "__fish_grok_needs_command" -l plugin-dir -d 'A plugin folder to load for this run, once per folder: `grok agent --plugin-dir` for the TUI and `-p`' -r -F
 complete -c grok -n "__fish_grok_needs_command" -s v -l version -d 'Print version'
 complete -c grok -n "__fish_grok_needs_command" -l debug -d 'Enable debug logging'
 complete -c grok -n "__fish_grok_needs_command" -l always-approve -d 'Auto-approve all tool executions'
@@ -109,7 +112,7 @@ complete -c grok -n "__fish_grok_needs_command" -l no-leader -d 'Run standalone 
 complete -c grok -n "__fish_grok_needs_command" -s f -l force -d '`--always-approve`, when it comes before the prompt\'s words'
 complete -c grok -n "__fish_grok_needs_command" -l plan -d '`--permission-mode plan`'
 complete -c grok -n "__fish_grok_needs_command" -l auto-review -d '`--permission-mode auto`'
-complete -c grok -n "__fish_grok_needs_command" -l disable-indexing -d 'Flags for work this CLI never does, such as indexing the repository. Accepted and ignored'
+complete -c grok -n "__fish_grok_needs_command" -l disable-indexing -d 'Flags for steps this CLI never has, such as indexing the repository or approving each MCP server. Parsing accepts and ignores them'
 complete -c grok -n "__fish_grok_needs_command" -s h -l help -d 'Print help (see more with \'grok help\')'
 complete -c grok -n "__fish_grok_needs_command" -a "agent" -d 'Run Grok without the interactive UI'
 complete -c grok -n "__fish_grok_needs_command" -a "inspect" -d 'Show the configuration Grok discovers for this directory'
@@ -311,17 +314,19 @@ complete -c grok -n "__fish_grok_using_subcommand login" -l device-auth -l devic
 complete -c grok -n "__fish_grok_using_subcommand login" -l devbox -d 'Authenticate for remote development environments (hidden). Field is always present so match arms stay feature-unification-safe; clap registers `--devbox` only when that feature is enabled (`arg(skip)` otherwise → always false)'
 complete -c grok -n "__fish_grok_using_subcommand login" -s h -l help -d 'Print help (see more with \'--help\')'
 complete -c grok -n "__fish_grok_using_subcommand login" -l debug -d 'Enable debug logging'
-complete -c grok -n "__fish_grok_using_subcommand mcp; and not __fish_seen_subcommand_from list add remove enable disable doctor help" -l leader-socket -d 'Use a custom leader socket path instead of the default `~/.grok/leader.sock`' -r -F
-complete -c grok -n "__fish_grok_using_subcommand mcp; and not __fish_seen_subcommand_from list add remove enable disable doctor help" -l debug-file -d 'Write debug logs to FILE' -r -F
-complete -c grok -n "__fish_grok_using_subcommand mcp; and not __fish_seen_subcommand_from list add remove enable disable doctor help" -s h -l help -d 'Print help (see more with \'grok help mcp\')'
-complete -c grok -n "__fish_grok_using_subcommand mcp; and not __fish_seen_subcommand_from list add remove enable disable doctor help" -l debug -d 'Enable debug logging'
-complete -c grok -n "__fish_grok_using_subcommand mcp; and not __fish_seen_subcommand_from list add remove enable disable doctor help" -f -a "list" -d 'List configured MCP servers'
-complete -c grok -n "__fish_grok_using_subcommand mcp; and not __fish_seen_subcommand_from list add remove enable disable doctor help" -f -a "add" -d 'Add or update an MCP server'
-complete -c grok -n "__fish_grok_using_subcommand mcp; and not __fish_seen_subcommand_from list add remove enable disable doctor help" -f -a "remove" -d 'Remove an MCP server'
-complete -c grok -n "__fish_grok_using_subcommand mcp; and not __fish_seen_subcommand_from list add remove enable disable doctor help" -f -a "enable" -d 'Enable an MCP server'
-complete -c grok -n "__fish_grok_using_subcommand mcp; and not __fish_seen_subcommand_from list add remove enable disable doctor help" -f -a "disable" -d 'Disable an MCP server'
-complete -c grok -n "__fish_grok_using_subcommand mcp; and not __fish_seen_subcommand_from list add remove enable disable doctor help" -f -a "doctor" -d 'Diagnose MCP server configuration and connectivity'
-complete -c grok -n "__fish_grok_using_subcommand mcp; and not __fish_seen_subcommand_from list add remove enable disable doctor help" -f -a "help" -d 'Print this message or the help of the given subcommand(s)'
+complete -c grok -n "__fish_grok_using_subcommand mcp; and not __fish_seen_subcommand_from list add remove enable disable list-tools login doctor help" -l leader-socket -d 'Use a custom leader socket path instead of the default `~/.grok/leader.sock`' -r -F
+complete -c grok -n "__fish_grok_using_subcommand mcp; and not __fish_seen_subcommand_from list add remove enable disable list-tools login doctor help" -l debug-file -d 'Write debug logs to FILE' -r -F
+complete -c grok -n "__fish_grok_using_subcommand mcp; and not __fish_seen_subcommand_from list add remove enable disable list-tools login doctor help" -s h -l help -d 'Print help (see more with \'grok help mcp\')'
+complete -c grok -n "__fish_grok_using_subcommand mcp; and not __fish_seen_subcommand_from list add remove enable disable list-tools login doctor help" -l debug -d 'Enable debug logging'
+complete -c grok -n "__fish_grok_using_subcommand mcp; and not __fish_seen_subcommand_from list add remove enable disable list-tools login doctor help" -f -a "list" -d 'List configured MCP servers'
+complete -c grok -n "__fish_grok_using_subcommand mcp; and not __fish_seen_subcommand_from list add remove enable disable list-tools login doctor help" -f -a "add" -d 'Add or update an MCP server'
+complete -c grok -n "__fish_grok_using_subcommand mcp; and not __fish_seen_subcommand_from list add remove enable disable list-tools login doctor help" -f -a "remove" -d 'Remove an MCP server'
+complete -c grok -n "__fish_grok_using_subcommand mcp; and not __fish_seen_subcommand_from list add remove enable disable list-tools login doctor help" -f -a "enable" -d 'Enable an MCP server'
+complete -c grok -n "__fish_grok_using_subcommand mcp; and not __fish_seen_subcommand_from list add remove enable disable list-tools login doctor help" -f -a "disable" -d 'Disable an MCP server'
+complete -c grok -n "__fish_grok_using_subcommand mcp; and not __fish_seen_subcommand_from list add remove enable disable list-tools login doctor help" -f -a "list-tools" -d 'List the tools of an MCP server and their argument names'
+complete -c grok -n "__fish_grok_using_subcommand mcp; and not __fish_seen_subcommand_from list add remove enable disable list-tools login doctor help" -f -a "login" -d 'Sign in to an MCP server in the browser'
+complete -c grok -n "__fish_grok_using_subcommand mcp; and not __fish_seen_subcommand_from list add remove enable disable list-tools login doctor help" -f -a "doctor" -d 'Diagnose MCP server configuration and connectivity'
+complete -c grok -n "__fish_grok_using_subcommand mcp; and not __fish_seen_subcommand_from list add remove enable disable list-tools login doctor help" -f -a "help" -d 'Print this message or the help of the given subcommand(s)'
 complete -c grok -n "__fish_grok_using_subcommand mcp; and __fish_seen_subcommand_from list" -l leader-socket -d 'Use a custom leader socket path instead of the default `~/.grok/leader.sock`' -r -F
 complete -c grok -n "__fish_grok_using_subcommand mcp; and __fish_seen_subcommand_from list" -l debug-file -d 'Write debug logs to FILE' -r -F
 complete -c grok -n "__fish_grok_using_subcommand mcp; and __fish_seen_subcommand_from list" -l json -d 'Emit machine-readable JSON output'
@@ -356,6 +361,14 @@ complete -c grok -n "__fish_grok_using_subcommand mcp; and __fish_seen_subcomman
 complete -c grok -n "__fish_grok_using_subcommand mcp; and __fish_seen_subcommand_from disable" -l debug-file -d 'Write debug logs to FILE' -r -F
 complete -c grok -n "__fish_grok_using_subcommand mcp; and __fish_seen_subcommand_from disable" -s h -l help -d 'Print help (see more with \'--help\')'
 complete -c grok -n "__fish_grok_using_subcommand mcp; and __fish_seen_subcommand_from disable" -l debug -d 'Enable debug logging'
+complete -c grok -n "__fish_grok_using_subcommand mcp; and __fish_seen_subcommand_from list-tools" -l leader-socket -d 'Use a custom leader socket path instead of the default `~/.grok/leader.sock`' -r -F
+complete -c grok -n "__fish_grok_using_subcommand mcp; and __fish_seen_subcommand_from list-tools" -l debug-file -d 'Write debug logs to FILE' -r -F
+complete -c grok -n "__fish_grok_using_subcommand mcp; and __fish_seen_subcommand_from list-tools" -s h -l help -d 'Print help (see more with \'--help\')'
+complete -c grok -n "__fish_grok_using_subcommand mcp; and __fish_seen_subcommand_from list-tools" -l debug -d 'Enable debug logging'
+complete -c grok -n "__fish_grok_using_subcommand mcp; and __fish_seen_subcommand_from login" -l leader-socket -d 'Use a custom leader socket path instead of the default `~/.grok/leader.sock`' -r -F
+complete -c grok -n "__fish_grok_using_subcommand mcp; and __fish_seen_subcommand_from login" -l debug-file -d 'Write debug logs to FILE' -r -F
+complete -c grok -n "__fish_grok_using_subcommand mcp; and __fish_seen_subcommand_from login" -s h -l help -d 'Print help (see more with \'--help\')'
+complete -c grok -n "__fish_grok_using_subcommand mcp; and __fish_seen_subcommand_from login" -l debug -d 'Enable debug logging'
 complete -c grok -n "__fish_grok_using_subcommand mcp; and __fish_seen_subcommand_from doctor" -l leader-socket -d 'Use a custom leader socket path instead of the default `~/.grok/leader.sock`' -r -F
 complete -c grok -n "__fish_grok_using_subcommand mcp; and __fish_seen_subcommand_from doctor" -l debug-file -d 'Write debug logs to FILE' -r -F
 complete -c grok -n "__fish_grok_using_subcommand mcp; and __fish_seen_subcommand_from doctor" -l json -d 'Emit machine-readable JSON output'
@@ -366,6 +379,8 @@ complete -c grok -n "__fish_grok_using_subcommand mcp; and __fish_seen_subcomman
 complete -c grok -n "__fish_grok_using_subcommand mcp; and __fish_seen_subcommand_from help" -f -a "remove" -d 'Remove an MCP server'
 complete -c grok -n "__fish_grok_using_subcommand mcp; and __fish_seen_subcommand_from help" -f -a "enable" -d 'Enable an MCP server'
 complete -c grok -n "__fish_grok_using_subcommand mcp; and __fish_seen_subcommand_from help" -f -a "disable" -d 'Disable an MCP server'
+complete -c grok -n "__fish_grok_using_subcommand mcp; and __fish_seen_subcommand_from help" -f -a "list-tools" -d 'List the tools of an MCP server and their argument names'
+complete -c grok -n "__fish_grok_using_subcommand mcp; and __fish_seen_subcommand_from help" -f -a "login" -d 'Sign in to an MCP server in the browser'
 complete -c grok -n "__fish_grok_using_subcommand mcp; and __fish_seen_subcommand_from help" -f -a "doctor" -d 'Diagnose MCP server configuration and connectivity'
 complete -c grok -n "__fish_grok_using_subcommand mcp; and __fish_seen_subcommand_from help" -f -a "help" -d 'Print this message or the help of the given subcommand(s)'
 complete -c grok -n "__fish_grok_using_subcommand plugin; and not __fish_seen_subcommand_from list install uninstall rm remove update enable disable details validate tag marketplace help" -l leader-socket -d 'Use a custom leader socket path instead of the default `~/.grok/leader.sock`' -r -F
@@ -1036,6 +1051,8 @@ complete -c grok -n "__fish_grok_using_subcommand help; and __fish_seen_subcomma
 complete -c grok -n "__fish_grok_using_subcommand help; and __fish_seen_subcommand_from mcp" -f -a "remove" -d 'Remove an MCP server'
 complete -c grok -n "__fish_grok_using_subcommand help; and __fish_seen_subcommand_from mcp" -f -a "enable" -d 'Enable an MCP server'
 complete -c grok -n "__fish_grok_using_subcommand help; and __fish_seen_subcommand_from mcp" -f -a "disable" -d 'Disable an MCP server'
+complete -c grok -n "__fish_grok_using_subcommand help; and __fish_seen_subcommand_from mcp" -f -a "list-tools" -d 'List the tools of an MCP server and their argument names'
+complete -c grok -n "__fish_grok_using_subcommand help; and __fish_seen_subcommand_from mcp" -f -a "login" -d 'Sign in to an MCP server in the browser'
 complete -c grok -n "__fish_grok_using_subcommand help; and __fish_seen_subcommand_from mcp" -f -a "doctor" -d 'Diagnose MCP server configuration and connectivity'
 complete -c grok -n "__fish_grok_using_subcommand help; and __fish_seen_subcommand_from plugin" -f -a "list" -d 'List installed plugins'
 complete -c grok -n "__fish_grok_using_subcommand help; and __fish_seen_subcommand_from plugin" -f -a "install" -d 'Install a plugin from a git URL or local path'
