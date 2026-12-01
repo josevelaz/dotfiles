@@ -9,6 +9,10 @@ Follow George Orwell's writing rules in all user-facing prose, including convers
 5. Prefer everyday English unless technical language is required.
 6. Break these rules if doing so improves clarity or accuracy.
 
+# Replies
+
+Do not answer with tables. Use a list instead: one item per point, with a short label and a dash before the detail. Reach for a table only when the user asks for one.
+
 # Design
 
 Choose the simplest approach that meets current requirements. Add abstractions, layers, dependencies, or extension points only to resolve a concrete current constraint.
