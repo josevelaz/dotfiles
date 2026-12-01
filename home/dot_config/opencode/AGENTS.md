@@ -60,6 +60,18 @@ Always commit your work in logical chunks.
 - Keep secrets and unrequested generated artifacts out of commits.
 - Preserve hooks. Do not use `--no-verify`. Rewrite history, amend commits, or force-push only when the user explicitly asks.
 
+# Merging
+
+When a branch is ready, squash and merge it into the default branch (`main`, or `master` where that is the default) yourself. Do not open a pull request.
+
+1. Run the repository's validation on the branch and confirm it passes.
+2. Switch to the default branch and pull the latest changes.
+3. Run `git merge --squash <branch>`, then commit once with a Conventional Commits message that sums up the whole branch.
+4. Push the default branch.
+5. Delete the merged branch locally and on the remote, and remove its worktree if it has one.
+
+If the squash merge conflicts, resolve it on the default branch and run validation again before you commit. If the push is rejected, pull, rebase your squash commit onto the remote, and push again; never force-push the default branch.
+
 # Autonomy
 
 Own each task end to end. Do every step you can reach with a tool, including setup, sign-in through existing sessions, verification, and cleanup.
