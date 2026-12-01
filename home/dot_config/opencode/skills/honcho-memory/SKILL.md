@@ -1,37 +1,27 @@
 ---
 name: honcho-memory
-description: Persistent cross-session memory via Honcho — recall what you know about the user before working, and save durable insights after.
+description: Fallback for cross-session memory when Honcho tools are absent. Honcho was retired in Nov 2026; the active memory is the agent-memory plugin with tools.memory.* and the nightly dream. Use this to recall or save durable facts about the user.
 license: MIT
 ---
 
-# Honcho memory
+# Cross-session memory
 
-You have a persistent memory of this user that survives across sessions, backed by Honcho. In `hybrid` or `context` recall mode the opencode-honcho hooks inject relevant context each turn; in `tools` mode this skill is how memory reaches you. The hooks record the conversation in every mode. This skill is for the times you should reach for memory *actively*.
+Honcho was tried in Nov 2026 and retired. The active memory is the agent-memory plugin, backed by the git repo `~/agent-memory`. Its guide and index are injected into every session as `agent-memory-guide` and `agent-memory`; follow that guide when this skill and the injected guide disagree.
 
-## When to pull memory
+## Pull memory
 
-Before non-trivial work, query memory instead of guessing:
+Before work that touches the user's preferences, past decisions or conventions:
 
-- The task touches the user's preferences, conventions, or past decisions
-- You're about to make an assumption you could instead verify ("which package manager?", "how is auth done here?")
-- The user references something from "before" or "last time"
+- `tools.memory.read({ path: "MEMORY.md" })` for the index, then the linked topic file.
+- `tools.memory.search({ query: "..." })` to find a fact across repos.
+- Read a topic file before working in an area the index names.
 
-Use the Honcho tools:
+## Save memory
 
-- `honcho_search` — semantic lookup over past messages
-- `honcho_chat` — ask a natural-language question about the user or project ("what's their testing style?")
+Use `tools.memory.write`, `tools.memory.edit` or `tools.memory.delete`. Each call commits. Keep one fact in one place, with a source and date, and update or remove stale entries instead of adding contradictions. Never store credentials.
 
-## When to save memory
+`tools.memory.flag({ note })` marks a moment for the next nightly dream without writing a full note; use it when something may matter but writing it now would interrupt the task.
 
-After you learn something durable, persist it with `honcho_create_conclusion`:
+## When Honcho tools really are present
 
-- A decision with rationale ("chose SQLite over Postgres — embedded, zero-setup")
-- A stable preference ("prefers small, focused PRs")
-- A non-obvious gotcha or root cause worth remembering
-- A convention specific to this codebase
-
-Keep each conclusion to one concise statement with the *why*. Review before adding near-duplicates.
-
-## When not to bother
-
-Skip memory for throwaway or purely mechanical tasks — running a build, answering a general knowledge question, trivial edits. Don't narrate that you checked memory; just use it.
+In a session that has `honcho_search`, `honcho_chat` and `honcho_create_conclusion`, those still reach the old workspace, but they are not this user's primary memory. Skip memory for throwaway or mechanical work; don't narrate that you checked it.
