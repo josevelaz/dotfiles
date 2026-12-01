@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+set -u
+
+state="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles-sync"
+failure="$state/failure.txt"
+started="$state/fix-started"
+mkdir -p "$state"
+[ -s "$failure" ] || exit 0
+
+now=$(date +%s)
+last=$(cat "$started" 2>/dev/null || echo 0)
+if [ $((now - last)) -lt 1800 ]; then
+	echo "$(date -u +%FT%TZ) skipped: a fix started less than 30 minutes ago"
+	exit 0
+fi
+echo "$now" >"$started"
+
+export PATH="$HOME/.opencode/bin:$HOME/.local/share/mise/shims:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+repo="$HOME/.local/share/chezmoi"
+
+if [ "$(uname)" = Darwin ]; then
+	sync_log="$HOME/Library/Logs/dotfiles-sync.log"
+	pause="launchctl bootout gui/$(id -u)/com.jose.dotfiles.sync"
+	resume="launchctl bootstrap gui/$(id -u) $HOME/Library/LaunchAgents/com.jose.dotfiles.sync.plist"
+else
+	sync_log="journalctl --user -u dotfiles-sync -n 200"
+	pause="systemctl --user stop dotfiles-sync"
+	resume="systemctl --user start dotfiles-sync"
+fi
+
+prompt=$(cat <<EOF
+The dotfiles sync daemon just failed and alerted the user. Fix the cause so it stops. No one is watching, so do not ask questions.
+
+Failure:
+$(cat "$failure")
+
+Setup: the chezmoi source is the git repo $repo (branch master, only home/ is source). The sync daemon runs home/dot_local/lib/dotfiles-sync/sync.ts. After each change it commits, pushes, and runs chezmoi apply without a TTY, so any apply prompt fails with EOF. Sync log: $sync_log. Load the chezmoi skill first.
+
+Steps:
+1. Read the newest sync log lines, then run chezmoi status and chezmoi diff to find the cause.
+2. Pause sync: $pause
+3. Fix it with these rules, which the user approved:
+   - Target deleted on this machine but still in source (D in the first status column): remove it from source with git rm -r. Never delete files under the home folder.
+   - A file an app rewrites itself (installer state, generated settings) conflicts with its source or template: stop tracking it with chezmoi forget --force <target>, which keeps the target.
+   - A plain non-template file changed on both sides: keep the target with chezmoi re-add <target>.
+   - A hand edit to a templated target: move the change into the .tmpl source, then chezmoi apply <target>.
+   - Persistent state lock timeout: end only stuck chezmoi processes, then retry.
+   - git pull --rebase or push failure: finish the rebase and push. Never force-push and never use --no-verify.
+   - Anything else that would delete or change real config content: change nothing and report what you found.
+4. Commit with explicit paths and a Conventional Commits message such as chore(dotfiles): <summary>, then push.
+5. Restart sync: $resume
+6. Check that chezmoi status prints nothing and the newest sync log lines show no new failure.
+7. End with one line under 150 characters that starts with FIXED: or NOT FIXED: and says what broke and what you did.
+EOF
+)
+
+echo "$(date -u +%FT%TZ) fixing: $(sed -n 2p "$failure")"
+output=$(cd "$repo" && opencode run --standalone --auto --archived --title "Fix dotfiles sync" --model opencode-go/deepseek-v4.1-flash "$prompt" 2>&1)
+code=$?
+printf '%s\n' "$output"
+result=$(printf '%s\n' "$output" | grep -E '(NOT )?FIXED:' | tail -1 | sed -E 's/.*((NOT )?FIXED:)/\1/' | cut -c1-200)
+[ -n "$result" ] || result="NOT FIXED: opencode exited $code without a result"
+echo "$(date -u +%FT%TZ) $result"
+: >"$failure"
+
+if [ "$(uname)" = Darwin ]; then
+	osascript -e 'on run argv' -e 'display notification (item 1 of argv) with title "Dotfiles sync repair"' -e 'end run' -- "$result"
+else
+	notify-send --app-name=dotfiles-sync "Dotfiles sync repair" "$result" 2>/dev/null || true
+fi

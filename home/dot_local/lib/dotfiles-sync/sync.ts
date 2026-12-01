@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto"
-import { readFileSync, watch, type FSWatcher } from "node:fs"
+import { mkdirSync, readFileSync, watch, writeFileSync, type FSWatcher } from "node:fs"
 import { lookup } from "node:dns/promises"
 import { hostname, networkInterfaces } from "node:os"
 import { dirname, join, sep } from "node:path"
@@ -47,21 +47,35 @@ async function run(cmd: string[], cwd = repo): Promise<{ code: number; stdout: s
   return { code, stdout: stdout.trim(), stderr: stderr.trim() }
 }
 
-function notify(title: string, message: string): void {
+function notify(title: string, message: string): boolean {
   const key = `${title}\n${message}`
   const last = noticeTimes.get(key) ?? 0
-  if (Date.now() - last < 60 * 60 * 1000) return
+  if (Date.now() - last < 60 * 60 * 1000) return false
   noticeTimes.set(key, Date.now())
   const cmd =
     process.platform === "darwin"
       ? ["osascript", "-e", "on run argv", "-e", "display notification (item 2 of argv) with title (item 1 of argv)", "-e", "end run", "--", title, message]
       : ["notify-send", "--app-name=dotfiles-sync", title, message]
   Bun.spawn(cmd, { stdin: "ignore", stdout: "ignore", stderr: "ignore" })
+  return true
+}
+
+async function startFix(title: string, detail: string): Promise<void> {
+  const home = process.env.HOME ?? ""
+  const state = join(process.env.XDG_STATE_HOME ?? join(home, ".local", "state"), "dotfiles-sync")
+  mkdirSync(state, { recursive: true })
+  writeFileSync(join(state, "failure.txt"), `${new Date().toISOString()} ${host}\n${title}\n${detail}\n`)
+  const cmd =
+    process.platform === "darwin"
+      ? ["launchctl", "kickstart", `gui/${process.getuid?.()}/com.jose.dotfiles.sync-fix`]
+      : ["systemd-run", "--user", "--collect", "--unit=dotfiles-sync-fix", join(home, ".local", "bin", "dotfiles-sync-fix")]
+  const result = await run(cmd)
+  log(result.code === 0 ? "started dotfiles-sync-fix" : `cannot start dotfiles-sync-fix: ${result.stderr}`)
 }
 
 function fail(title: string, detail: string): void {
   log(`${title}: ${detail}`)
-  notify(title, detail.split("\n").slice(0, 3).join("\n"))
+  if (notify(title, detail.split("\n").slice(0, 3).join("\n"))) void startFix(title, detail)
 }
 
 function summary(files: string[]): string {
