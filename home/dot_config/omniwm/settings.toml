@@ -10,9 +10,9 @@ width = 2.0
 
 [borders.color]
 alpha = 1.0
-blue = 0.14521860431151132
-green = 0.4173802792557694
-red = 0.9215999841690063
+blue = 0.005425377748906612
+green = 0.48158013820648193
+red = 0.9449478387832642
 
 [borders.glow]
 enabled = false
