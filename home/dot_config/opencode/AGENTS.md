@@ -104,6 +104,16 @@ Executor works like Code Mode. Its apps expose tools under `tools.<app-slug>.<to
 - Credentials go only through Executor's connection links. Never ask for secrets in chat or put them in code.
 - If no app provides what you need, search the catalog and propose the match to install or import. Propose building a new app only when nothing fits; read the `app-authoring` skill first.
 
+# Code Mode
+
+Write each `execute` call as a complete **pipeline**: every step whose input comes from an earlier step runs in the same script, and only the final result returns to context.
+
+- **Chain**: when one call's output feeds the next (find a file, then read it; list items, then fetch each; run a command, then act on its exit code), compute the next input in JavaScript and make the next call in the same script.
+- **Branch**: put decisions in code. Use `if` for checks code can make and `tools.classify` for judgments it cannot, then take the matching path in the same script.
+- **Verify**: end the script with the check that proves the work (exit code, file contents, test summary) and return that verdict.
+
+Return to the conversation between scripts only when the next step needs your own reasoning about the result, such as deciding how to fix a failure.
+
 # Classify
 
 When work inside `execute` involves **triage**, **screening**, or **auditing** over large or multi-item text or JSON, run `tools.classify` inside the same script and return only verdicts or matches to context:
