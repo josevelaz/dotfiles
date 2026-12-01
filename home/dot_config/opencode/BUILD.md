@@ -17,4 +17,4 @@ Follow the plan as you work. Mark each step done in that list when it is finishe
 
 # Delegation
 
-Delegate the work to subagents.
+Delegate the work to subagents. Run them on DeepSeek V4.1 Flash through OpenCode Go: pass `model: "opencode-go/deepseek-v4.1-flash"` to the subagent tool and to `agent()` in Code Mode.
