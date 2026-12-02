@@ -20,6 +20,7 @@ let peers: string[] = []
 let running = false
 let announced = ""
 let timer: ReturnType<typeof setTimeout> | undefined
+let applyRetries = 0
 const reasons = new Set<string>()
 const noticeTimes = new Map<string, number>()
 
@@ -197,7 +198,16 @@ async function sync(batch: string[]): Promise<void> {
   }
 
   const apply = await run([chezmoi, "apply", "--no-tty", "--keep-going"], process.env.HOME)
-  if (apply.code !== 0) fail("Dotfiles apply needs you", `${apply.stderr}\nRun chezmoi diff, then chezmoi edit or chezmoi apply.`)
+  if (apply.code === 0) {
+    applyRetries = 0
+  } else if (applyRetries < 3 && (await editedTargets()).length > 0) {
+    applyRetries++
+    log(`apply raced a target edit; syncing again (${apply.stderr})`)
+    schedule("retry")
+  } else {
+    applyRetries = 0
+    fail("Dotfiles apply needs you", `${apply.stderr}\nRun chezmoi diff, then chezmoi edit or chezmoi apply.`)
+  }
 
   if (staged.length > 0 || pulled) await rewatch()
   const head = await rev("HEAD")
