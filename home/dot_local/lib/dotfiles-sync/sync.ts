@@ -9,7 +9,8 @@ const port = Number(required("DOTFILES_SYNC_PORT"))
 const configuredPeers = required("DOTFILES_SYNC_PEERS").split(",").filter(Boolean)
 const chezmoi = required("CHEZMOI_BIN")
 const host = hostname().split(".")[0]
-const debounceMs = 2000
+const changeQuietMs = 30000
+const promptMs = 2000
 const catchUpMs = 30 * 60 * 1000
 const selfPath = new URL(import.meta.url).pathname
 const selfHash = hashOf(selfPath)
@@ -20,6 +21,7 @@ let peers: string[] = []
 let running = false
 let announced = ""
 let timer: ReturnType<typeof setTimeout> | undefined
+let deadline = 0
 let applyRetries = 0
 const reasons = new Set<string>()
 const noticeTimes = new Map<string, number>()
@@ -92,7 +94,7 @@ function ignored(path: string): boolean {
 function onEvent(dir: string, file: string | null, inRepo: boolean): void {
   const path = file ? join(dir, file.toString()) : dir
   if (inRepo ? ignored(path) : !managed.has(path)) return
-  schedule("change")
+  schedule("change", changeQuietMs)
 }
 
 function addWatcher(dir: string, recursive: boolean): void {
@@ -117,17 +119,24 @@ async function rewatch(): Promise<void> {
   log(`watching ${watchers.length} directories`)
 }
 
-function schedule(reason: string): void {
+function schedule(reason: string, delayMs = promptMs): void {
   reasons.add(reason)
+  const next = Math.max(deadline, Date.now() + delayMs)
+  if (timer !== undefined && next === deadline) return
   clearTimeout(timer)
-  timer = setTimeout(drain, debounceMs)
+  deadline = next
+  timer = setTimeout(() => {
+    timer = undefined
+    deadline = 0
+    void drain()
+  }, next - Date.now())
 }
 
 async function drain(): Promise<void> {
   if (running) return
   running = true
   try {
-    while (reasons.size > 0) {
+    while (reasons.size > 0 && timer === undefined) {
       const batch = [...reasons]
       reasons.clear()
       await sync(batch)
