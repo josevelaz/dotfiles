@@ -1077,18 +1077,22 @@ id = "swapSplit"
 [[hotkeys]]
 binding = "Unassigned"
 id = "resizeGrow.horizontal"
+modeKey = "L"
 
 [[hotkeys]]
 binding = "Unassigned"
 id = "resizeGrow.vertical"
+modeKey = "J"
 
 [[hotkeys]]
 binding = "Unassigned"
 id = "resizeShrink.horizontal"
+modeKey = "H"
 
 [[hotkeys]]
 binding = "Unassigned"
 id = "resizeShrink.vertical"
+modeKey = "K"
 
 [[hotkeys]]
 binding = "Unassigned"
@@ -1151,7 +1155,7 @@ binding = "Unassigned"
 id = "beginPrefix"
 
 [[hotkeys]]
-binding = "Unassigned"
+binding = "Option+R"
 id = "toggleWindowMode"
 
 [[hotkeys]]
