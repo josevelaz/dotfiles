@@ -1,6 +1,6 @@
 # Anti-slop plugin
 
-- Source: https://github.com/dmmulroy/anti-slop, first vendored into Herder in commit `ea3cf32` (2026-10-31).
-- This copy matches Herder's `tools/oxlint/anti-slop/` as of Herder commit `88754d6` (2026-12-02).
-- Deliberate deviations from upstream: Herder removed `no-array-filter-map`, `no-reduce-accumulator-copy`, `require-readable-spacing` and every Effect rule except `no-service-constructor-imports`, along with their shared helpers and the vendored ESLint Stylistic code.
+- Source: https://github.com/dmmulroy/anti-slop, copied from the `install-anti-slop` skill bundle synced into dotfiles on 2026-11-23 (skills.sh folder hash `97962dc9fad565ca7695bf57805d9d0138ce1def`). The exact upstream commit is unknown.
+- No local changes to the plugin source. Every generic and Effect rule is enabled in `templates/.oxlintrc.json`, with `no-runtime-typeof` set to `allowInTypeGuards: true`.
+- `vendor/eslint-stylistic/` keeps its own `LICENSE` and `UPSTREAM.md`.
 - Imports only `@oxlint/plugins`; install it at exactly the installed `oxlint` version.

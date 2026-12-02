@@ -60,6 +60,8 @@ npm view @types/node version
 
 The rules are policy, so keep them at full strength:
 
+- `anti-slop/require-readable-spacing` has an autofix: run `pnpm exec oxlint --type-aware --fix -A all -D anti-slop/require-readable-spacing .` then `pnpm run format`, and repeat until a pass changes nothing.
+- For `anti-slop/no-array-filter-map`, use `.values().filter(...).map(...).toArray()` only when the tsconfig `lib` includes iterator helpers (ES2025 or `ESNext.Iterator`); otherwise use one `flatMap`.
 - A finding in source this run created is fixed by splitting responsibilities, never by disabling a rule, lowering a limit or adding an unsafe cast.
 - A finding in existing source is reported, and fixed only when the user asked for cleanup.
 - Application logs go through Effect logging. When a CLI entry point truly needs `console` or `process.exit`, ask before adding an `overrides` entry naming those exact files.
