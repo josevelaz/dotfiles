@@ -1,0 +1,8 @@
+steps:
+  - label: ":pnpm: validate"
+    image: "node:<node-major>"
+    timeout_in_minutes: 20
+    command: |
+      npm install --global pnpm@<pnpm-version>
+      pnpm install --frozen-lockfile
+      pnpm run validate

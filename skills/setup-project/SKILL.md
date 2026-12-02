@@ -1,93 +1,96 @@
 ---
 name: setup-project
-description: Set up a new TypeScript project with pnpm, Effect v4, agent guidance, anti-slop linting, pre-commit hooks, and npm release tooling.
+description: Set up a new or existing TypeScript project on the current stack: pnpm, Effect v4, TypeScript 7, type-aware Oxlint with anti-slop rules, Oxfmt, Husky hooks with commitlint, Buildkite CI, and agent guidance.
 disable-model-invocation: true
 ---
 
 # Set up a project
 
-Compose the existing setup skills; keep their procedures as the source of truth. This skill supplies the order, project defaults, and compatibility rules. Run it in the target project, not in the global skills directory.
+Bring the target project onto the current stack. Herder (`~/projects/herder`) is the reference: `templates/` holds its configuration made generic, and `assets/anti-slop/` holds its vendored lint plugin. This skill is self-contained; every step below is the full procedure. Run it in the target project.
+
+**Template** means: copy the file from `templates/` into the same path in the target. When the target already has that file, merge instead: keep its existing entries, add the template's, and report any setting where the two disagree rather than picking one.
 
 ## 1. Establish scope
 
-Read the target's agent instructions and linked domain docs. Inspect its files, Git status, remotes, package manifests, lockfiles, hooks, CI, and existing setup. Treat an empty directory as a new project and an existing scaffold as work to preserve.
+Read the target's agent instructions, Git status, remotes, `package.json`, lockfiles, hooks, CI and existing lint, format and TypeScript configuration. An empty directory is a new project; existing source and configuration are work to preserve.
 
-Ask only for unresolved choices: target directory, package name, project purpose, application versus publishable npm package, and GitHub owner/repository when publishing. Confirm before migrating an existing project from another package manager. Ask before creating a remote repository or changing remote settings. Create local Git metadata if needed for hooks, without making a commit.
+Ask only for what is still open: project name, one-sentence purpose, issue tracker (Linear project and team, GitHub repository, or local files), and, for an existing project on npm, Yarn or Bun, approval to migrate it to pnpm. Run `git init` when there is no repository; make no commits.
 
-Locate `setup-matt-pocock-skills`, `install-anti-slop`, `install-release-line`, and `agents-md` in the installed skills. Load each at its step. If a required skill is missing, report the missing dependency and ask to install it rather than inventing its procedure. If a skill is user-invoked-only, ask the user to invoke it and resume this workflow after it completes.
+The stack covers private applications. Set `"private": true`; publishing to npm is outside this skill.
 
-**Done when:** the target, package identity, project kind, migration permission, and available setup skills are known. Mark each later stage pending, already satisfied, or not applicable with a reason.
+**Done when:** name, purpose, issue tracker and migration approval are known, and each later step is marked pending or already satisfied.
 
-## 2. Establish pnpm and Effect
+## 2. Install pnpm, TypeScript and Effect
 
-Use current official documentation for pnpm setup and the selected Effect version. Query the registry at execution time:
+Query current versions at run time; versions remembered from earlier runs go stale:
 
 ```sh
 npm view pnpm version
-npm view effect@4 version --json
-npm view effect dist-tags --json
+npm view effect version
+npm view typescript version
+npm view @types/node version
 ```
 
-Use a current stable pnpm version compatible with the project's Node version. Record its exact version in `packageManager` as `pnpm@<version>`. Use pnpm for dependency changes and project commands; keep `pnpm-lock.yaml` as the project lockfile. On an approved migration, preserve dependency ranges, migrate CI and scripts, and remove old lockfiles only after the pnpm install succeeds.
+1. Set `packageManager` to `pnpm@<exact version>` and `engines.node` to the active Node LTS lines. Use pnpm for every install and script. On an approved migration, keep dependency ranges, move scripts and CI to pnpm, and delete the old lockfile only after `pnpm install` succeeds.
+2. Install `effect` at the exact latest stable 4.x version as a dependency. A 3.x, prerelease or 5.x version is a blocker to report; a registry failure is a separate blocker.
+3. Install `typescript` (major 7) and `@types/node` as dev dependencies.
+4. If pnpm refuses a version because it is newer than `minimumReleaseAge`, add that exact `name@version` under `minimumReleaseAgeExclude` in `pnpm-workspace.yaml`. If pnpm blocks a dependency's build script that the project needs, add it under `allowBuilds`.
+5. Template `tsconfig.json` and `.gitignore`. For a new project, also template `src/main.ts`. Keep an existing framework, entry point and `include` list, adding the template's strict compiler options.
 
-Select Effect in this order:
+**Done when:** `pnpm install` succeeds, `pnpm-lock.yaml` exists, `effect` is a direct 4.x dependency, and `pnpm exec tsc --noEmit` passes.
 
-1. If stable major-4 versions exist, install the highest stable `4.x.y` with `pnpm add effect@<version>`.
-2. Otherwise, if the `rc` tag resolves to a major-4 release candidate, run `pnpm add effect@rc`.
-3. If neither exists, or registry access fails, report the blocker. Treat a network failure separately from an absent version. Do not substitute v3, beta, or a future major.
+## 3. Lint and format
 
-Add Effect as a direct dependency before installing anti-slop so its Effect rules are selected. Use strict TypeScript and a compiler version supported by the selected Effect release. Add ecosystem packages only when the project needs them, using compatible v4 versions.
+1. Copy `assets/anti-slop/` to `tools/oxlint/anti-slop/` in the target, including `UPSTREAM.md`. If the target already has anti-slop, compare the two copies and report differences instead of overwriting.
+2. Query `npm view oxlint version`, `npm view oxlint-tsgolint version` and `npm view oxfmt version`. Install `oxlint`, `@oxlint/plugins` (exactly the same version as `oxlint`), `oxlint-tsgolint` and `oxfmt` as exact-pinned dev dependencies.
+3. Template `.oxlintrc.json` and `.oxfmtrc.json`. Add the target's own generated, vendored and build paths to `ignorePatterns` in both. Look for other agent-tooling folders in the target and add them too; leave owned source in dot-folders checked.
+4. Add these scripts, merging with existing ones:
 
-For an empty project, create the smallest TypeScript scaffold that typechecks an Effect import. Preserve an existing framework and entry point. Establish real `typecheck`, `lint`, and `validate` scripts; `validate` must run lint, typecheck, and any existing tests. Add a build script when the project needs emitted output. Add or change tests only when the user asks; report missing tests instead of adding a passing placeholder.
+   ```json
+   {
+     "lint": "oxlint --type-aware .",
+     "format": "oxfmt --write .",
+     "format:check": "oxfmt --check .",
+     "typecheck": "tsc --noEmit",
+     "validate": "pnpm run lint && pnpm run format:check && pnpm run typecheck"
+   }
+   ```
 
-**Done when:** pnpm installs successfully, its exact version and lockfile are recorded, the installed Effect version matches the selection rule, and the scaffold typechecks.
+   Keep existing checks and tests inside `validate`.
 
-## 3. Configure engineering skills
+The rules are policy, so keep them at full strength:
 
-Invoke `setup-matt-pocock-skills`. Keep its findings, questions, draft approval, and instruction-file selection procedure. Reuse answers already supplied. Let it establish issue tracking, applicable triage labels, and domain-document guidance.
+- A finding in source this run created is fixed by splitting responsibilities, never by disabling a rule, lowering a limit or adding an unsafe cast.
+- A finding in existing source is reported, and fixed only when the user asked for cleanup.
+- Application logs go through Effect logging. When a CLI entry point truly needs `console` or `process.exit`, ask before adding an `overrides` entry naming those exact files.
+- `anti-slop/no-runtime-typeof` stays configured with `allowInTypeGuards: true`.
 
-If user invocation or draft approval is needed, mark this stage pending and pause the workflow. Ask the user to invoke `@setup-matt-pocock-skills` when required; resume here after its approved output exists.
+**Done when:** `pnpm run lint` loads both anti-slop plugins and runs type-aware, `pnpm run format:check` and `pnpm run typecheck` pass on this run's source, and every finding in existing source is listed by file and rule. A pass over an empty or fully ignored tree proves nothing.
 
-**Done when:** its approved files exist and their pointers resolve.
+## 4. Hooks
 
-## 4. Install lint and formatting rules
+1. Install `husky`, `lint-staged`, `@commitlint/cli` and `@commitlint/config-conventional` as dev dependencies, and add `"prepare": "husky"`.
+2. Run `pnpm run prepare`, then template `.husky/pre-commit`, `.husky/commit-msg`, `.lintstagedrc.json` and `.commitlintrc.json`, and run `chmod +x .husky/pre-commit .husky/commit-msg`. Merge with any existing hook commands.
+3. Check the hooks without committing: `.husky/pre-commit` and `.husky/commit-msg` are executable, `git config core.hooksPath` is `.husky/_`, and `echo "feat: test" | pnpm exec commitlint` passes while `echo "bad message" | pnpm exec commitlint` fails.
 
-Invoke `install-anti-slop` using pnpm. Include its generic rules and its Effect plugin because Effect is a direct dependency. Preserve its agent-tooling and vendored-plugin ignores across lint and formatting configuration.
+**Done when:** all three checks pass. Staged-file formatting is unverified until the first real commit; say so in the report.
 
-Then read and apply [LINT-FORMAT.md](LINT-FORMAT.md) in full. It adds this setup's required built-in rules, strict maintainability limits, type-guard option, formatter defaults, and validation wiring. These additions belong to this skill; leave the global `install-anti-slop` skill unchanged.
+## 5. CI
 
-**Done when:** both plugins and type-aware linting load, every rule and applicable formatting requirement in the reference is accounted for, and lint, format-check, and typecheck results are recorded. Fix findings in the scaffold created by this run; report findings in pre-existing source unless cleanup was requested.
+Template `.buildkite/pipeline.yml`, filling in the Node major from `engines` and the exact pnpm version from `packageManager`. When the target already runs CI elsewhere, add the same three commands there instead and report it.
 
-## 5. Install pre-commit checks
+**Done when:** CI runs `pnpm install --frozen-lockfile` then `pnpm run validate`, with pnpm pinned to the `packageManager` version.
 
-Read the upstream procedure before editing hooks:
+## 6. Agent guidance
 
-```sh
-gh api repos/mattpocock/skills/contents/skills/misc/setup-pre-commit/SKILL.md --jq '.content' | base64 --decode
-```
+1. Template `AGENTS.md`, filling in the name, purpose and tracker line, then link `CLAUDE.md` to it with `ln -s AGENTS.md CLAUDE.md`. For an existing `AGENTS.md` or `CLAUDE.md`, keep every instruction: root keeps what nearly every task needs (purpose, commands, repo-wide rules); move the rest into `docs/agents/<topic>.md` behind a pointer that says when to read it; delete only exact duplicates.
+2. Template `docs/agents/domain.md`. Copy the chosen `docs/agents/issue-tracker-<linear|github|local>.md` template to `docs/agents/issue-tracker.md` and fill in its placeholders.
+3. Install `@tanstack/intent` as a dev dependency, add `"intent": { "skills": ["*"] }` to `package.json`, and run `pnpm exec intent install` to write its skill-loading block into `AGENTS.md`.
 
-Source: <https://github.com/mattpocock/skills/blob/main/skills/misc/setup-pre-commit/SKILL.md>. If it cannot be read, report this stage as blocked instead of reconstructing it from memory.
+**Done when:** no `<placeholder>` remains, every path `AGENTS.md` names exists, and `CLAUDE.md` resolves to `AGENTS.md`.
 
-Apply it with these integration rules:
+## 7. Verify
 
-- Use `pnpm add -D`, `pnpm exec`, and `pnpm run` in place of npm/npx equivalents. Merge existing hooks, lint-staged configuration, and `prepare` behavior.
-- Use the formatter and ignores established in step 4 instead of installing the upstream Prettier default. Configure lint-staged to format supported staged files with that formatter only.
-- Run staged-file formatting first, then `pnpm run validate`. This includes lint, format-check, typecheck, existing tests, and release checks added in the next stage. Commands must stop the hook on failure; use `&&` chaining or explicit exit checks.
-- Omit missing test commands and report them. Do not create tests merely to satisfy the hook.
-- Replace the upstream automatic commit step with validation. Run an index-mutating lint-staged smoke check only with explicit approval and when staged content belongs to this setup with no unrelated partial edits. Otherwise validate configuration and report the staged-file check as unverified. Stage files or create a commit only on explicit request.
+Run `pnpm run format` once, because pnpm and Intent write files Oxfmt lays out differently. Then run `pnpm install --frozen-lockfile` and `pnpm run validate`. Review `git status` and the full diff, including new files.
 
-**Done when:** the hook is executable, the prepare integration works, configuration resolves, and each configured check has a recorded result or an exact validation blocker. A lint-staged run with no staged files is not proof that formatting works.
-
-## 6. Configure releases
-
-For a publishable npm package, read [RELEASE-PNPM.md](RELEASE-PNPM.md), then invoke `install-release-line` with that adaptation. For an application or private package, mark npm releases not applicable; keep the package private.
-
-**Done when:** applicable release installation and remote setup checks pass, or each remaining prerequisite has an exact next action. Publishing and live release dispatch require a separate explicit request.
-
-## 7. Consolidate guidance and verify
-
-Invoke `agents-md` last, after commands and tooling are settled. Preserve the engineering-skill pointers. Keep pnpm usage in root guidance; for release-enabled packages, state that Bun is only the release tooling runtime. Disclose release details through `docs/releases.md`.
-
-Run `pnpm install --frozen-lockfile` and `pnpm run validate`. Confirm the final hook calls this validation script after staged formatting, CI includes lint and format-check, and editor settings use the chosen formatter. Run the full repository check when Vite+ is present. For release-enabled packages, also run the release tests, release typecheck, and package-content check specified in the release adaptation. Review all changed files and the final Git diff, including new files.
-
-**Done when:** every stage is passed, not applicable with a reason, or blocked with a next action. Report files changed, exact installed versions, check results, unresolved findings, and remote/manual work. Claim complete setup only when all applicable stages pass. Leave commits and publication to an explicit user request.
+**Done when:** both commands pass and every step is passed or blocked with a next action. Report the files changed, exact installed versions, check results, existing-source findings and anything left unverified. Commit only when the user asks.
