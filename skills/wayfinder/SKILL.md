@@ -1,10 +1,10 @@
 ---
 name: wayfinder
-description: Take a foggy idea too big for one agent session all the way to a finished, verified change, as a shared map of decision and build tickets on your issue tracker, worked one ticket per session.
+description: Take a foggy idea too big for one agent session all the way to a finished, verified change, as a shared map of decision and build tickets on your issue tracker.
 disable-model-invocation: true
 ---
 
-A loose idea has arrived, too big for one agent session, and wrapped in fog: the way from here to the **destination** isn't visible yet. This skill charts the way as a **shared map** on the repo's issue tracker and walks it to the end: first **decision tickets** clear the fog, then **build tickets** carry out the route, one ticket per session, until the destination is reached and verified.
+A loose idea has arrived, too big for one agent session, and wrapped in fog: the way from here to the **destination** isn't visible yet. This skill charts the way as a **shared map** on the repo's issue tracker and walks it to the end: first **decision tickets** clear the fog, then **build tickets** carry out the route until the destination is reached and verified.
 
 The map replaces a separate spec and ticket breakdown. Its closed decisions _are_ the spec; its build tickets _are_ the breakdown. The map is domain-agnostic: engineering work, course content, whatever fits the shape.
 
@@ -27,7 +27,7 @@ The map is a single issue on this repo's issue tracker, labelled `wayfinder:map`
 
 The map is an **index**, not a store. A decision or a delivered slice lives in exactly one place, its ticket; the map gists it and links.
 
-**Where the map, its child tickets, blocking, and frontier queries physically live is tracker-specific.** The issue tracker should have been provided to you. If not, tell the user to run `/setup-matt-pocock-skills`. Consult the tracker doc's "Wayfinding operations" section for how _this_ repo expresses them. If no tracker has been provided, default to the local-markdown tracker.
+**Where the map, its child tickets, blocking, and frontier queries physically live is tracker-specific.** Consult the tracker doc's "Wayfinding operations" section for how _this_ repo expresses them. If no tracker has been provided, default to the local-markdown tracker.
 
 ### The map body
 
@@ -69,7 +69,7 @@ The whole map at low resolution, loaded once per session. Open tickets are **not
 
 Each ticket is a **child issue** of the map; the tracker's issue id is its identity. Each carries one `wayfinder:<type>` label (see [Ticket types](#ticket-types)); `wayfinder:` labels are the only labels a map and its tickets carry.
 
-A **decision ticket** body is the question, sized to one 100K token agent session:
+A **decision ticket** body is the question:
 
 ```markdown
 ## Question
@@ -77,7 +77,7 @@ A **decision ticket** body is the question, sized to one 100K token agent sessio
 <the decision or investigation this ticket resolves>
 ```
 
-A **build ticket** body is one slice, sized to one fresh agent session:
+A **build ticket** body is one slice:
 
 ```markdown
 ## What to build
@@ -114,7 +114,7 @@ Decision tickets:
 
 Build tickets:
 
-- **Build** (AFK by default): deliver one slice. Read every decision in **Rests on** first, then build, then prove each acceptance criterion with the test or check the map's **Done when** names. Resolved when every criterion is checked and the repo's validation is green; commit per the repo's rules.
+- **Build** (AFK by default): deliver one slice, as part of a swarm (see [Building](#building)). Resolved when every acceptance criterion is proven with the test or check the map's **Done when** names, the repo's validation is green, and the slice has landed.
 
 ## Slicing the build
 
@@ -125,6 +125,14 @@ Build tickets are **tracer bullets**: each cuts a narrow but complete path throu
 **Wide refactors** are the exception to vertical slicing: one mechanical change (rename a column, retype a shared symbol) whose blast radius breaks call sites across the codebase at once. Sequence it as **expand–contract**: an expand ticket adds the new form beside the old; migrate tickets, each blocked by the expand and sized by blast radius (per package, per directory), move call sites over while CI stays green; a contract ticket, blocked by every migrate ticket, deletes the old form. When even the batches can't stay green alone, they share an integration branch and all block a final integrate-and-verify ticket.
 
 Before publishing a batch of build tickets, show the human the proposed slices as a numbered list (title, blocked by, what it delivers) and ask whether the granularity and blocking edges are right. Publish once they approve.
+
+## Building
+
+Build tickets are always built as a swarm: call the Skill tool with "swarm", partition shape, one worker per ticket. A lone ready ticket is a swarm of one.
+
+1. Gather the frontier's AFK build tickets, keeping only tickets with no blocking edge between them; a swarm never runs a ticket and its blocker together. **Claim every one** before spawning.
+2. Brief each worker with its ticket's full body, the bodies of the decisions in **Rests on**, the map's **Notes** and **Done when**, and its own worktree on its own branch. Its done predicate is the ticket's: every acceptance criterion proven, validation green, committed on its branch. It reports `PASS`, `ISSUES`, or `BLOCKED` with evidence and the SHA it built.
+3. Land each `PASS` branch per the repo's merge rules, one at a time, rerunning validation after each; a slice that breaks after landing goes back to its ticket. Unassign every `ISSUES` or `BLOCKED` ticket and post the worker's evidence as a comment, so it returns to the frontier.
 
 ## Fog of war
 
@@ -143,40 +151,30 @@ The destination fixes the scope; work beyond it is **out of scope**, not fog. It
 
 ## Invocation
 
-Four modes. Either way, **resolve one ticket per session**; research tickets and a [swarm](#swarm-the-build) are the exceptions.
+Three modes.
 
 ### Chart the map
 
 User invokes with a loose idea.
 
 1. **Name the destination.** Call the Skill tool twice, for "grilling" and "domain-modeling", to pin down the finished change and a first rough **Done when**.
-2. **Map the frontier.** Grill again, **breadth-first**: fan out across the whole space, surfacing the open decisions and the first steps takeable now. **If this surfaces no fog** and the whole journey fits one session, you don't need a map. Stop and ask the user how they'd like to proceed.
+2. **Map the frontier.** Grill again, **breadth-first**: fan out across the whole space, surfacing the open decisions and the first steps takeable now. **If this surfaces no fog** and the whole journey is small enough to just do, you don't need a map. Stop and ask the user how they'd like to proceed.
 3. **Create the map** (label `wayfinder:map`): Destination, Done when and Notes filled in, the fog sketched into **Not yet specified**.
 4. **Create the tickets you can specify now** as child issues, then wire blocking edges in a **second pass** with real ids (a placeholder `#<n>` auto-links to an unrelated issue). Include the test seams ticket. Build tickets rarely graduate at charting; leave them in the fog until their decisions close.
 5. **Fire the research subagents.** For each research ticket, spin up a subagent with a fresh context window that calls the Skill tool with "research", capturing findings on a throwaway `research/<name>` branch with a context pointer from the ticket. Push the branch; open no PR.
-6. Stop: charting is one session's work.
+6. Stop: charting resolves no tickets.
 
 ### Work through the map
 
 User invokes with a map (URL or number). A ticket is optional: without one, you pick.
 
 1. Load the **map**: the low-res view, not every ticket body.
-2. Choose the ticket. If the user named one, use it. Otherwise take the first frontier ticket, preferring decision tickets so fog clears ahead of the build. **Claim it** before any work.
+2. Choose the ticket. If the user named one, use it. Otherwise take the first frontier ticket, preferring decision tickets so fog clears ahead of the build. **Claim it** before any work. When the choice is a build ticket, take every ready build ticket with it as one swarm (see [Building](#building)).
 3. Resolve it as its `wayfinder:<type>` label names (see [Ticket types](#ticket-types)). Zoom as needed: fetch the full body of any related or closed ticket on demand; call the Skill tool for whichever skills **Notes** names.
-4. Record the resolution: post a **resolution comment** (the answer, or for a build ticket what now works and how it was proven), **close** the issue, and append a line to **Decisions so far** or **Built so far**.
+4. Record each resolution: post a **resolution comment** (the answer, or for a build ticket what now works and how it was proven), **close** the issue, and append a line to **Decisions so far** or **Built so far**.
 5. Advance the frontier: create and wire newly surfaced tickets; graduate fog the resolution made specifiable, clearing it from **Not yet specified**; graduate build tickets whose decisions are now all closed (see [Slicing the build](#slicing-the-build)); sharpen **Done when**. Rule out of scope anything past the destination. Update or close tickets the resolution invalidated.
 
 The user may run unblocked tickets in parallel, so expect other sessions editing the tracker concurrently.
-
-### Swarm the build
-
-User invokes with a map and asks to swarm. Run the frontier's AFK build tickets in parallel by calling the Skill tool with "swarm", partition shape: one worker per ticket.
-
-1. Load the map and query the frontier's open, unblocked, unclaimed build tickets. Take only tickets with no blocking edge between them; a swarm never runs a ticket and its blocker together.
-2. **Claim every one** before spawning, so concurrent sessions skip them.
-3. Brief each worker with its ticket's full body, the bodies of the decisions in **Rests on**, the map's **Notes** and **Done when**, and its own worktree on its own branch. Its done predicate is the build ticket's: every acceptance criterion proven, validation green, committed on its branch. It reports `PASS`, `ISSUES`, or `BLOCKED` with evidence and the SHA it built.
-4. Aggregate: land each `PASS` branch per the repo's merge rules, one at a time, rerunning validation after each; a slice that breaks after landing goes back to its ticket. Record each landed ticket as in [Work through the map](#work-through-the-map) step 4. Unassign every `ISSUES` or `BLOCKED` ticket and post the worker's evidence as a comment, so it returns to the frontier.
-5. Advance the frontier once, after every result is in (step 5 of Work through the map). Newly unblocked build tickets wait for the next swarm or session.
 
 ### Arrive
 
