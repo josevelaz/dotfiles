@@ -1061,6 +1061,7 @@ id = "resizeWindowSecondarySpan.grow"
 [[hotkeys]]
 binding = "Option+Shift+E"
 id = "balanceSizes"
+modeKey = "Equal"
 
 [[hotkeys]]
 binding = "Unassigned"
