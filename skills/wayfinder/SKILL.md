@@ -128,16 +128,18 @@ Before publishing a batch of build tickets, show the human the proposed slices a
 
 ## Building
 
-The map session never builds. It gathers the batch, then hands the build to an **orchestrator**: a subagent in its own fresh session that delegates each ticket to a worker and keeps the workers' output out of the map session.
+The map session never builds. It gathers the batch, then hands the build to an **orchestrator**: a background subagent in its own session that delegates each ticket to a worker subsession. The map session stays **quiet**: it can open any subsession at will, but it hears from the build only when a reply is needed or the batch is done.
 
 1. **Gather**: take the frontier's AFK build tickets, keeping only tickets with no blocking edge between them; a batch never holds a ticket and its blocker together. **Claim every one.** A lone ready ticket is a batch of one.
-2. **Hand off**: spawn the orchestrator with the map's link and the batch's ticket links. Its brief:
-   - Call the Skill tool with "swarm", partition shape, one worker per ticket.
+2. **Hand off**: spawn the orchestrator in the background with the map's link and the batch's ticket links, and comment its session id on each ticket so anyone can open it. Its brief:
+   - Call the Skill tool with "swarm", partition shape, one worker per ticket. Comment each worker's session id on its ticket.
    - Brief each worker with its ticket's full body, the bodies of the decisions in **Rests on**, the map's **Notes** and **Done when**, and its own worktree on its own branch. The worker's done predicate is the ticket's: every acceptance criterion proven, validation green, committed on its branch. It reports `PASS`, `ISSUES`, or `BLOCKED` with evidence and the SHA it built.
+   - Resolve what you can yourself. Escalate to the map session only for a **reply needed**: a decision the map left open, or a step only the human can take. Send one message naming the ticket, the question, and the worker session waiting on it, then keep the other workers going.
    - Land each `PASS` branch per the repo's merge rules, one at a time, rerunning validation after each; a slice that breaks after landing goes back to its ticket.
    - For each landed ticket, post the resolution comment and close it. Unassign every `ISSUES` or `BLOCKED` ticket and post the worker's evidence as a comment, so it returns to the frontier.
    - Return one line per ticket: its name, link, `LANDED`, `ISSUES` or `BLOCKED`, and a one-line gist.
-3. **Take back**: from the orchestrator's return, append each landed ticket to **Built so far**, then advance the frontier (step 5 of [Work through the map](#work-through-the-map)).
+3. **Answer**: on a reply needed, settle it (with the human when the step is theirs), send the answer back to the orchestrator's session, and go quiet again. An answer that settles a real decision also goes on the map: open a decision ticket, resolve it, and add it to **Decisions so far**.
+4. **Take back**: from the orchestrator's return, append each landed ticket to **Built so far**, then advance the frontier (step 5 of [Work through the map](#work-through-the-map)).
 
 ## Fog of war
 
