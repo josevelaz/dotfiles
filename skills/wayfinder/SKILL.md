@@ -27,7 +27,14 @@ The map is a single issue on this repo's issue tracker, labelled `wayfinder:map`
 
 The map is an **index**, not a store. A decision or a delivered slice lives in exactly one place, its ticket; the map gists it and links.
 
-**Where the map, its child tickets, blocking, and frontier queries physically live is tracker-specific.** Consult the tracker doc's "Wayfinding operations" section for how _this_ repo expresses them. If no tracker has been provided, default to the local-markdown tracker.
+**Where the map, its child tickets, blocking, and frontier queries physically live is tracker-specific.** The repo's tracker doc, `docs/agents/issue-tracker.md`, says how _this_ repo expresses them in its "Wayfinding operations" section. When that doc is missing or lacks the section, [set up the tracker](#set-up-the-tracker) before anything else.
+
+### Set up the tracker
+
+1. **Explore**: read `git remote -v`, look for an existing `.scratch/`, and check whether `AGENTS.md` or `CLAUDE.md` already names a tracker.
+2. **Ask** which tracker holds this repo's work, leading with the recommendation so the user can accept it in a word: GitHub when a remote points at GitHub, GitLab when one points at GitLab, otherwise local markdown. Offer the rest: **GitHub** (`gh`), **GitLab** (`glab`), **Local markdown** (files under `.scratch/`, for solo work or repos without a remote), **Other** (Jira, Linear, …: the user describes the workflow in a paragraph).
+3. **Wire it**: GitHub or GitLab needs a reachable repo. With no matching remote, get the URL from the user and add it (`git init` first if needed). Done when `gh repo view` or `glab repo view` prints the project from this directory; if it can't, stop and tell the user what's missing.
+4. **Write**: show the user a draft, let them edit, then write `docs/agents/issue-tracker.md` from the matching template: [GitHub](trackers/github.md), [GitLab](trackers/gitlab.md), or [local markdown](trackers/local.md). For Other, write the same "Wayfinding operations" bullets from the user's description. When the doc already exists without the section, append it. Then add one line pointing at the doc under an `## Agent skills` heading in `CLAUDE.md` if it exists, else `AGENTS.md`; when neither exists, ask which to create.
 
 ### The map body
 
