@@ -6,26 +6,24 @@ OpenCode loads it from the global plugins directory.
 
 ## What it does
 
-- Adds the spec's rules and each repo's `MEMORY.md` to every session as two
+- Adds the memory guide and each repo's `MEMORY.md` to every session as two
   session instruction entries, `agent-memory-guide` and `agent-memory`. OpenCode
   loads them with the core instructions on the first turn; when memory or the
   date changes, the model gets an update notice instead of a new system prompt,
   so the prompt cache survives.
-- The guide follows Anthropic's
-  [components of agent memory](https://www.anthropic.com/research/components-of-agent-memory):
-  it says what memory is for and leaves what to save to the model's judgment,
-  tells agents to read a topic file before working on anything the Index names,
-  and to save notes when they learn something rather than at the end.
+- The guide makes the session log the record. It tells agents to search past
+  sessions with `tools.opencode.session.search` and read around a match with
+  `tools.opencode.session.read` before guessing or asking the user. Notes hold
+  only what an agent needs before it would think to search: rules, corrections,
+  traps, and where things live and how to run them. It says not to write
+  history, progress, or status notes, and to cite a session and message in each
+  new entry, such as `[source: opencode session ses_…/msg_…; added: …]`.
 - Adds Code Mode tools in the `memory` namespace: `tools.memory.read`,
-  `search`, `flag`, `write`, `edit`, and `delete`. Agents call them inside
+  `search`, `write`, `edit`, and `delete`. Agents call them inside
   `execute`, so one call can batch many reads. Each write makes one commit.
-- `tools.memory.flag({ note })` marks a moment as worth remembering without
-  writing a note. Flags go to
-  `~/.local/state/agent-memory/flags/<session>.jsonl` (up to 50 per session,
-  removed after 30 days). The dream sees them at the top of each transcript
-  and a flag count in its session list.
 - Adds `/dream`, which lints the repos and asks the agent to add missing
-  entries, merge duplicates, drop stale ones, and fix links.
+  rules, corrections, traps, or how-to-run facts, merge duplicates, drop stale
+  and history entries, and fix links.
 - Creates `~/agent-memory` with a starter `MEMORY.md` if the folder is missing
   or empty.
 
@@ -62,9 +60,9 @@ plugin will refuse memory writes until the repo is clean.
 
 ## Scheduled dream
 
-OpenCode's native automation runs the dream daily at 6:00 a.m. local time.
-The plugin does not register it when it loads, so only the machine where you
-run `enable` gets the schedule.
+OpenCode's native automation runs a memory cleanup every Monday at 06:00
+local time. The plugin does not register it when it loads, so only the machine
+where you run `enable` gets the schedule.
 
 The automation is a shell action that calls the runner bundled with this
 plugin. The runner lives in this folder as `dream.ts`; nothing depends on
@@ -73,11 +71,12 @@ exits without calling a model. The automation needs a session to own it; the
 runner creates one, as described below. A run:
 
 1. Lists root sessions updated since the last successful run (24 hours on the
-   first run), oldest first, up to 30. It follows `cursor.next` until it reaches
-   the checkpoint, so an old checkpoint cannot hide sessions behind the newest
-   page. If the history does not reach the checkpoint after 100 pages, the run
-   fails and leaves the checkpoint unchanged. Sessions with the metadata
-   `agentMemoryDream: true` are skipped.
+   first run), oldest first, up to 300. It follows `cursor.next` until it
+   reaches the checkpoint, so an old checkpoint cannot hide sessions behind the
+   newest page. If the history does not reach the checkpoint after 100 pages,
+   the run fails and leaves the checkpoint unchanged. Sessions with the metadata
+   `agentMemoryDream: true` are skipped. The cleanup only lists and searches
+   these sessions; it does not read each one in full.
 2. Runs `/dream` with the session list in one long-lived dream session, whose ID
    is in `~/.local/state/agent-memory-dream/session-id`. It sets the session's
    agent to `memory-dream` and its model to `opencode-go/deepseek-v4.1-flash`
@@ -88,8 +87,8 @@ runner creates one, as described below. A run:
    `~/Library/Logs/agent-memory-dream.log` on macOS, or
    `~/.local/state/agent-memory-dream/dream.log` elsewhere. On success it writes
    a mark to `~/.local/state/agent-memory-dream/last-success-ms`: the run time,
-   or the last reviewed session's update time when more than 30 sessions were
-   waiting, so the rest are reviewed in the next run. A failure shows a
+   or the last checked session's update time when more than 300 sessions were
+   waiting, so the rest are checked in the next run. A failure shows a
    notification and leaves the mark unchanged, so the next run covers the same
    sessions.
 4. After a successful run, compacts the dream session so it stays small between
@@ -107,9 +106,13 @@ automation record stores this owner session's ID, so no extra state file is
 needed. On later `enable` runs the runner reuses the owner from the record.
 
 The plugin defines the `memory-dream` agent at load time. The agent can use
-`execute` and `memory`, and read files under `~/.local/share/opencode/tool-output/`,
-where OpenCode saves tool output it cuts off. The plugin keeps only `execute`
-and `read` as direct tools in dream sessions.
+`execute`, `memory`, and the `opencode.session.search` and
+`opencode.session.read` Code Mode tools, and read files under
+`~/.local/share/opencode/tool-output/`, where OpenCode saves tool output it
+cuts off. The plugin keeps only `execute` and `read` as direct tools in dream
+sessions. The scheduled prompt tells it to read every repo, then check existing
+notes against the listed sessions with session search and read. It removes
+history and status entries, and adds no new facts of its own.
 
 OpenCode cuts off tool results over 51,200 bytes by default. Dream sessions run
 in `~/agent-memory`, so `~/agent-memory/.opencode/opencode.jsonc` raises the
@@ -123,12 +126,6 @@ The memory repo's `.git/info/exclude` lists `.opencode/`, so the file stays out
 of git and the repo stays clean. On a new machine, create both by hand. The
 scheduled prompt tells the agent to keep each `execute` result under 200,000
 bytes.
-
-`tools.memory.session_transcript` works only in dream sessions. It reads a
-session's title, directory, flags, user and assistant text, tool calls with
-their inputs (up to 1,000 characters) and results (start and end, 600
-characters), and shell commands. Results let the dream check notes against
-what actually happened. Transcripts over 150,000 characters lose their middle.
 
 ### Enable
 
