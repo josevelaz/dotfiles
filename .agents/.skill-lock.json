@@ -40,16 +40,6 @@
       "installedAt": "2026-05-28T16:18:15.385Z",
       "updatedAt": "2026-05-28T16:18:15.385Z"
     },
-    "wayfinder": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/mattpocock/skills.git",
-      "skillPath": "skills/engineering/wayfinder/SKILL.md",
-      "skillFolderHash": "25da74eadc3e388b2f2a2cc716f3d44b2fb9dfe0",
-      "pluginName": "mattpocock-skills",
-      "installedAt": "2026-07-09T14:45:56.442Z",
-      "updatedAt": "2026-11-13T20:16:53.422Z"
-    },
     "code-review": {
       "source": "mattpocock/skills",
       "sourceType": "github",

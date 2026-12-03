@@ -1,0 +1,5 @@
+interface:
+  display_name: "Wayfinder"
+  short_description: "Take a foggy idea to a finished change through a map of tickets"
+policy:
+  allow_implicit_invocation: false
