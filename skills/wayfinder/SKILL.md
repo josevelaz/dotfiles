@@ -143,7 +143,7 @@ The destination fixes the scope; work beyond it is **out of scope**, not fog. It
 
 ## Invocation
 
-Three modes. Either way, **resolve one ticket per session**; research tickets are the exception.
+Four modes. Either way, **resolve one ticket per session**; research tickets and a [swarm](#swarm-the-build) are the exceptions.
 
 ### Chart the map
 
@@ -167,6 +167,16 @@ User invokes with a map (URL or number). A ticket is optional: without one, you 
 5. Advance the frontier: create and wire newly surfaced tickets; graduate fog the resolution made specifiable, clearing it from **Not yet specified**; graduate build tickets whose decisions are now all closed (see [Slicing the build](#slicing-the-build)); sharpen **Done when**. Rule out of scope anything past the destination. Update or close tickets the resolution invalidated.
 
 The user may run unblocked tickets in parallel, so expect other sessions editing the tracker concurrently.
+
+### Swarm the build
+
+User invokes with a map and asks to swarm. Run the frontier's AFK build tickets in parallel by calling the Skill tool with "swarm", partition shape: one worker per ticket.
+
+1. Load the map and query the frontier's open, unblocked, unclaimed build tickets. Take only tickets with no blocking edge between them; a swarm never runs a ticket and its blocker together.
+2. **Claim every one** before spawning, so concurrent sessions skip them.
+3. Brief each worker with its ticket's full body, the bodies of the decisions in **Rests on**, the map's **Notes** and **Done when**, and its own worktree on its own branch. Its done predicate is the build ticket's: every acceptance criterion proven, validation green, committed on its branch. It reports `PASS`, `ISSUES`, or `BLOCKED` with evidence and the SHA it built.
+4. Aggregate: land each `PASS` branch per the repo's merge rules, one at a time, rerunning validation after each; a slice that breaks after landing goes back to its ticket. Record each landed ticket as in [Work through the map](#work-through-the-map) step 4. Unassign every `ISSUES` or `BLOCKED` ticket and post the worker's evidence as a comment, so it returns to the frontier.
+5. Advance the frontier once, after every result is in (step 5 of Work through the map). Newly unblocked build tickets wait for the next swarm or session.
 
 ### Arrive
 
