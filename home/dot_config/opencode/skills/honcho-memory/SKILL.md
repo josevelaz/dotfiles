@@ -1,6 +1,6 @@
 ---
 name: honcho-memory
-description: Fallback for cross-session memory when Honcho tools are absent. Honcho was retired in Nov 2026; the active memory is the agent-memory plugin with tools.memory.* and the nightly dream. Use this to recall or save durable facts about the user.
+description: Fallback for cross-session memory when Honcho tools are absent. Honcho was retired in Nov 2026; the active memory is the agent-memory plugin, with tools.memory.*, OpenCode session search and a weekly cleanup dream. Use this to recall or save durable facts about the user.
 license: MIT
 ---
 
@@ -8,20 +8,26 @@ license: MIT
 
 Honcho was tried in Nov 2026 and retired. The active memory is the agent-memory plugin, backed by the git repo `~/agent-memory`. Its guide and index are injected into every session as `agent-memory-guide` and `agent-memory`; follow that guide when this skill and the injected guide disagree.
 
-## Pull memory
+## Past sessions are the record
 
-Before work that touches the user's preferences, past decisions or conventions:
+Before guessing or asking about earlier work, search the log:
 
-- `tools.memory.read({ path: "MEMORY.md" })` for the index, then the linked topic file.
-- `tools.memory.search({ query: "..." })` to find a fact across repos.
-- Read a topic file before working in an area the index names.
+- `tools.opencode.session.search({ query, scope: "all" })` finds sessions by title, user and assistant text and compaction summaries, not tool output.
+- `tools.opencode.session.read({ sessionID, messageID })` reads around a match.
+- A note's `source` names the session and message it came from; read it when you need detail.
 
-## Save memory
+## Notes are a small cache
 
-Use `tools.memory.write`, `tools.memory.edit` or `tools.memory.delete`. Each call commits. Keep one fact in one place, with a source and date, and update or remove stale entries instead of adding contradictions. Never store credentials.
+Write a note only for what an agent must know before it would think to search:
 
-`tools.memory.flag({ note })` marks a moment for the next nightly dream without writing a full note; use it when something may matter but writing it now would interrupt the task.
+- the user's rules and corrections;
+- traps that fail without a clear error;
+- where things live and how to run them.
+
+Do not write history, progress or status notes; the session log already holds them. Keep one fact in one place, cite `source: opencode session ses_…/msg_…`, and update or remove stale entries instead of adding contradictions. Never store credentials.
+
+Read `tools.memory.read({ path: "MEMORY.md" })` for the index, then the linked topic file, before working in an area the index names. Change notes with `tools.memory.write`, `tools.memory.edit` and `tools.memory.delete`; each call commits.
 
 ## When Honcho tools really are present
 
-In a session that has `honcho_search`, `honcho_chat` and `honcho_create_conclusion`, those still reach the old workspace, but they are not this user's primary memory. Skip memory for throwaway or mechanical work; don't narrate that you checked it.
+In a session that has `honcho_search`, `honcho_chat` and `honcho_create_conclusion`, those still reach the old workspace, but they are not this user's primary memory. Skip memory for throwaway or mechanical work.
