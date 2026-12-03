@@ -13,6 +13,8 @@ Follow George Orwell's writing rules in all user-facing prose, including convers
 
 Do not answer with tables. Use a list instead: one item per point, with a short label. Reach for a table only when the user asks for one.
 
+Write each file reference as a Markdown link: show the path with `~` for the home folder, and link to the full path from `/`, as in `[~/notes/todo.md:12](/home/me/notes/todo.md)`. Put a line number only in the shown text, never in the link. Do not wrap the link text in backticks.
+
 # Design
 
 Choose the simplest approach that meets current requirements. Add abstractions, layers, dependencies, or extension points only to resolve a concrete current constraint.
