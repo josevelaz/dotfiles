@@ -114,7 +114,7 @@ Decision tickets:
 
 Build tickets:
 
-- **Build** (AFK by default): deliver one slice, as part of a swarm (see [Building](#building)). Resolved when every acceptance criterion is proven with the test or check the map's **Done when** names, the repo's validation is green, and the slice has landed.
+- **Build** (AFK by default): deliver one slice, through the orchestrator (see [Building](#building)). Resolved when every acceptance criterion is proven with the test or check the map's **Done when** names, the repo's validation is green, and the slice has landed.
 
 ## Slicing the build
 
@@ -128,11 +128,16 @@ Before publishing a batch of build tickets, show the human the proposed slices a
 
 ## Building
 
-Build tickets are always built as a swarm: call the Skill tool with "swarm", partition shape, one worker per ticket. A lone ready ticket is a swarm of one.
+The map session never builds. It gathers the batch, then hands the build to an **orchestrator**: a subagent in its own fresh session that delegates each ticket to a worker and keeps the workers' output out of the map session.
 
-1. Gather the frontier's AFK build tickets, keeping only tickets with no blocking edge between them; a swarm never runs a ticket and its blocker together. **Claim every one** before spawning.
-2. Brief each worker with its ticket's full body, the bodies of the decisions in **Rests on**, the map's **Notes** and **Done when**, and its own worktree on its own branch. Its done predicate is the ticket's: every acceptance criterion proven, validation green, committed on its branch. It reports `PASS`, `ISSUES`, or `BLOCKED` with evidence and the SHA it built.
-3. Land each `PASS` branch per the repo's merge rules, one at a time, rerunning validation after each; a slice that breaks after landing goes back to its ticket. Unassign every `ISSUES` or `BLOCKED` ticket and post the worker's evidence as a comment, so it returns to the frontier.
+1. **Gather**: take the frontier's AFK build tickets, keeping only tickets with no blocking edge between them; a batch never holds a ticket and its blocker together. **Claim every one.** A lone ready ticket is a batch of one.
+2. **Hand off**: spawn the orchestrator with the map's link and the batch's ticket links. Its brief:
+   - Call the Skill tool with "swarm", partition shape, one worker per ticket.
+   - Brief each worker with its ticket's full body, the bodies of the decisions in **Rests on**, the map's **Notes** and **Done when**, and its own worktree on its own branch. The worker's done predicate is the ticket's: every acceptance criterion proven, validation green, committed on its branch. It reports `PASS`, `ISSUES`, or `BLOCKED` with evidence and the SHA it built.
+   - Land each `PASS` branch per the repo's merge rules, one at a time, rerunning validation after each; a slice that breaks after landing goes back to its ticket.
+   - For each landed ticket, post the resolution comment and close it. Unassign every `ISSUES` or `BLOCKED` ticket and post the worker's evidence as a comment, so it returns to the frontier.
+   - Return one line per ticket: its name, link, `LANDED`, `ISSUES` or `BLOCKED`, and a one-line gist.
+3. **Take back**: from the orchestrator's return, append each landed ticket to **Built so far**, then advance the frontier (step 5 of [Work through the map](#work-through-the-map)).
 
 ## Fog of war
 
@@ -169,7 +174,7 @@ User invokes with a loose idea.
 User invokes with a map (URL or number). A ticket is optional: without one, you pick.
 
 1. Load the **map**: the low-res view, not every ticket body.
-2. Choose the ticket. If the user named one, use it. Otherwise take the first frontier ticket, preferring decision tickets so fog clears ahead of the build. **Claim it** before any work. When the choice is a build ticket, take every ready build ticket with it as one swarm (see [Building](#building)).
+2. Choose the ticket. If the user named one, use it. Otherwise take the first frontier ticket, preferring decision tickets so fog clears ahead of the build. **Claim it** before any work. When the choice is a build ticket, hand off every ready build ticket with it as one batch (see [Building](#building)) and skip to step 5.
 3. Resolve it as its `wayfinder:<type>` label names (see [Ticket types](#ticket-types)). Zoom as needed: fetch the full body of any related or closed ticket on demand; call the Skill tool for whichever skills **Notes** names.
 4. Record each resolution: post a **resolution comment** (the answer, or for a build ticket what now works and how it was proven), **close** the issue, and append a line to **Decisions so far** or **Built so far**.
 5. Advance the frontier: create and wire newly surfaced tickets; graduate fog the resolution made specifiable, clearing it from **Not yet specified**; graduate build tickets whose decisions are now all closed (see [Slicing the build](#slicing-the-build)); sharpen **Done when**. Rule out of scope anything past the destination. Update or close tickets the resolution invalidated.
