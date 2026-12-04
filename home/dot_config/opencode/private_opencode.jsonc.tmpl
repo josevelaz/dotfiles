@@ -172,7 +172,7 @@
     "opencode-mobile-notifications",
     "-@honcho-ai/opencode-honcho",
     "-local.agent-memory-repo",
-    "opencode-settle"
+    "-opencode-settle"
   ]{{ if stat (joinPath .chezmoi.homeDir ".hindsight/coding-agents/index.js") }},
   "plugin": [
     "{{ .chezmoi.homeDir }}/.hindsight/coding-agents"
