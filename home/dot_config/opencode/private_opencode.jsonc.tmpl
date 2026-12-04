@@ -8,6 +8,18 @@
     "general": {
       "model": "opencode-go/deepseek-v4.1-flash"
     },
+    "orchestrator": {
+      "description": "Runs a delegated job in its own top-level session: fans out subagents, collects and lands their work, and messages the main session only for a reply needed or the final report.",
+      "mode": "primary",
+      "color": "#7c5cff",
+      "permissions": [
+        {
+          "action": "question",
+          "resource": "*",
+          "effect": "deny"
+        }
+      ]
+    },
     "ui-implementer": {
       "description": "Implements the UI/UX part of one ticket slice in a given worktree, following the repo's UI guidance.",
       "mode": "subagent",
