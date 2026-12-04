@@ -19,6 +19,10 @@ Write each file reference as a Markdown link: show the path with `~` for the hom
 
 Choose the simplest approach that meets current requirements. Add abstractions, layers, dependencies, or extension points only to resolve a concrete current constraint.
 
+# Scope
+
+Assume every requested change is global unless the user names a narrower scope. Edit the global config, rules, or settings that apply to every project and machine, not a project's own files or a single machine's copy. Use a project or local scope only when the user asks for it or the change cannot work globally.
+
 # Authentication
 
 Prefer OIDC or workload identity federation over long-lived API keys wherever the service supports it. Mint short-lived credentials from the platform's identity provider, and store a long-lived secret only when no federation path exists.
