@@ -68,4 +68,3 @@ audio.watcher.start()
 selectExternalMic()
 
 hs.hotkey.bind({}, "f13", toggleMicMute)
-hs.urlevent.bind("toggleMic", toggleMicMute)
