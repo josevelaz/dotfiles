@@ -121,7 +121,7 @@ Decision tickets:
 
 Build tickets:
 
-- **Build** (AFK by default): deliver one slice, through the orchestrator (see [Building](#building)). Resolved when every acceptance criterion is proven with the test or check the map's **Done when** names, the repo's validation is green, and the slice has landed.
+- **Build** (AFK by default): deliver one slice, through an orchestrator (see [Building](#building)). Resolved when every acceptance criterion is proven with the test or check the map's **Done when** names, the repo's validation is green, and the slice has landed.
 
 ## Slicing the build
 
@@ -135,19 +135,17 @@ Before publishing a batch of build tickets, show the human the proposed slices a
 
 ## Building
 
-The map session never builds. It gathers the batch, then hands the build to an **orchestrator**: a background subagent in its own session that delegates each ticket to a worker subsession. The map session stays **quiet**: it can open any subsession at will, but it hears from the build only when a reply is needed or the batch is done.
+The map session never builds. It gathers the batch, then hands it to an orchestrator by reading and following `~/.agents/skills/orchestrate/SKILL.md`, with the map session as the main session. The orchestrate skill owns the session handoff, the worker fan-out, review, landing, escalation and the final report; this section adds only what a map needs.
 
 1. **Gather**: take the frontier's AFK build tickets, keeping only tickets with no blocking edge between them; a batch never holds a ticket and its blocker together. **Claim every one.** A lone ready ticket is a batch of one.
-2. **Hand off**: spawn the orchestrator in the background with the map's link and the batch's ticket links, and comment its session id on each ticket so anyone can open it. Its brief:
-   - Call the Skill tool with "swarm", partition shape, one worker per ticket. Comment each worker's session id on its ticket.
-   - Brief each worker with its ticket's full body, the bodies of the decisions in **Rests on**, the map's **Notes** and **Done when**, and its own worktree on its own branch. The worker's done predicate is the ticket's: every acceptance criterion proven, validation green, committed on its branch. It reports `PASS`, `ISSUES`, or `BLOCKED` with evidence and the SHA it built.
-   - Resolve what you can yourself. Escalate to the map session only for a **reply needed**: a decision the map left open, or a step only the human can take. Send one message naming the ticket, the question, and the worker session waiting on it, then keep the other workers going.
-   - Land each `PASS` branch per the repo's merge rules, one at a time, rerunning validation after each; a slice that breaks after landing goes back to its ticket.
-   - For each landed ticket, post the resolution comment and close it. Unassign every `ISSUES` or `BLOCKED` ticket and post the worker's evidence as a comment, so it returns to the frontier.
-   - Return one line per ticket: its name, link, `LANDED`, `ISSUES` or `BLOCKED`, and a one-line gist.
-3. **Answer**: on a reply needed, settle it (with the human when the step is theirs), send the answer back to the orchestrator's session, and go quiet again. An answer that settles a real decision also goes on the map: open a decision ticket, resolve it, and add it to **Decisions so far**.
-4. **Take back**: from the orchestrator's return, append each landed ticket to **Built so far**, then advance the frontier (step 5 of [Work through the map](#work-through-the-map)).
-
+2. **Frame** the handoff from the map, one slice per ticket:
+   - **Goal**: every ticket in the batch landed.
+   - **Done predicate**: each ticket's acceptance criteria proven with the test or check the map's **Done when** names, and the repo's validation green after each landing.
+   - **Per-slice brief**: the ticket's name, link and full body, the bodies of the decisions in **Rests on**, and the map's **Notes** and **Done when**.
+   - **Tracker duties**, from the repo's tracker doc: comment the orchestrator's session id and each worker's session id on its ticket; for each landed ticket, post the resolution comment and close it; unclaim every `ISSUES`, `BLOCKED` or `GAP` ticket and post the worker's evidence as a comment, so it returns to the frontier.
+   - **Report**: one line per ticket: its name, link, status and a one-line gist.
+3. **Answer**: on a reply needed, settle it as the orchestrate skill says. An answer that settles a real decision also goes on the map: open a decision ticket, resolve it, and add it to **Decisions so far**.
+4. **Take back**: from the final report, append each landed ticket to **Built so far**, then advance the frontier (step 5 of [Work through the map](#work-through-the-map)).
 ## Fog of war
 
 The map is _deliberately_ incomplete: don't chart what you can't yet see. Beyond the live tickets lies the **fog of war**: decisions and slices you can tell are coming but can't yet pin down. Resolving a ticket clears the fog ahead of it, graduating whatever's now specifiable into fresh tickets.
