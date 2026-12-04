@@ -6,9 +6,9 @@ license: MIT
 
 # Hindsight memory
 
-Hindsight is reached through the `hindsight` MCP server (Cloudflare MCP portal `https://luy8k9gi49.dogbytelabs.com/mcp`, OAuth). Its tools carry a prefix that follows the server name, so `recall` may appear as `hindsight_recall` or `hindsight_hindsight_recall`; use whichever is listed. The portal also serves other Pi servers (mailpit, proton): use only the Hindsight tools for memory.
+Hindsight is reached through the `hindsight` MCP server, directly over Jose's tailnet (`http://pi.tail4c22db.ts.net:8765/mcp`, the Pi's Tailscale address only, never public). It uses a bearer token read from `~/.config/hindsight-mcp/bearer`; never print or store it. Tools are named by the server prefix (for example `hindsight_recall`, `hindsight_retain`); use whichever names are listed. It does not go through the Cloudflare MCP portal.
 
-If the tools are missing or answer "needs authentication", run `opencode mcp auth hindsight` once. If the call fails with a connection error, the Pi is down: say memory is unreachable once and carry on without it. Never retry in a loop. Skip memory for throwaway or mechanical work.
+If the tools are missing or the call fails with a connection error, the Mac may be off the tailnet or the Pi is down: say memory is unreachable once and carry on without it. A 401 means the bearer file is missing or stale. Never retry in a loop. Skip memory for throwaway or mechanical work.
 
 ## Banks (passed as `bank_id`)
 
