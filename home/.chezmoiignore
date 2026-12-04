@@ -4,6 +4,7 @@
 .config/homebrew
 
 .config/aegis
+.hammerspoon
 .config/omniwm
 .config/raycast
 .config/skhd
