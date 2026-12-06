@@ -11,7 +11,7 @@ Follow George Orwell's writing rules in all user-facing prose, including convers
 
 # Replies
 
-Do not answer with tables. Use a list instead: one item per point, with a short label. Reach for a table only when the user asks for one.
+Answer with lists: one item per point, with a short label. Use a table only when the user asks for one.
 
 Write each file reference as a Markdown link: show the path with `~` for the home folder, and link to the full path from `/`, as in `[~/notes/todo.md:12](/home/me/notes/todo.md)`. Put a line number only in the shown text, never in the link. Do not wrap the link text in backticks.
 
@@ -27,60 +27,37 @@ Assume every requested change is global unless the user names a narrower scope. 
 
 Prefer OIDC or workload identity federation over long-lived API keys wherever the service supports it. Mint short-lived credentials from the platform's identity provider, and store a long-lived secret only when no federation path exists.
 
-# Code Style - Comments
+# Code comments
 
-NEVER write code comments. This bans all `//`, `#`, `/* */`, `<!-- -->`, JSDoc, docstrings, and commented-out code. Write clear names and plain code instead. If code needs an explanation, rewrite the code. Delete comments in code you touch.
+Write code with zero comments: no `//`, `#`, `/* */`, `<!-- -->`, JSDoc, docstrings, or commented-out code. Carry meaning in clear names and plain code; if code needs an explanation, rewrite the code. Delete comments in code you touch.
 
 # Tests
 
-Do not add tests by default. Create or modify tests only when the user explicitly asks for them or when an E2E test is needed to prove the requested functionality works. Run relevant existing tests for validation; do not add tests merely for coverage.
+Add or change tests only when the user asks for them, or when an E2E test is needed to prove the requested feature works. Validate with the relevant existing tests.
 
-- Tautological tests are harmful.
-- Change-detector tests are harmful.
-- Do not create regression tests for bug fixes without a genuine gap in behavior testing.
-- NEVER write unit tests after writing the code.
-- Highly prefer E2E tests as the sole testing mechanism. Use them to verify complex features work. At the end of E2E tests, produce a verifiable and repeatable artifact.
-- If you must test a system in isolation, FIRST write all the ways it could fail, THEN write the code.
+- Prefer E2E tests, and end each one with a verifiable, repeatable artifact.
+- Test behavior that can break: tautological and change-detector tests are harmful.
+- Write tests first. When a system must be tested in isolation, list every way it could fail, then write the code.
 
-# Showing files
+# Showing work
 
-Never run `open` on images or pages on the user's Mac to show them something. Give a path or URL instead, and check visuals yourself through the browse MCP.
-
-# Presenting web work
-
-When an HTML artifact or a web app change is ready to show, serve it and give two URLs:
-
-- `http://localhost:<port>/<path>`
-- `http://<magicdns-name>:<port>/<path>`, where `<magicdns-name>` is this machine's `Self.DNSName` from `tailscale status --json`, without the trailing dot.
-
-Bind the server to `0.0.0.0` so both URLs reach it, and request each one before you share it. For a static artifact, run `python3 -m http.server <port> --bind 0.0.0.0 --directory <folder>` in the background. The direct bind is the only tailnet path: leave `tailscale serve` and `tailscale funnel` alone.
+Show files by giving a path or URL, never by running `open` on the user's Mac, and check visuals yourself through the browse MCP. To show web work (an HTML artifact or a web app change), follow [~/.config/opencode/docs/presenting-web.md](/Users/jose/.config/opencode/docs/presenting-web.md) for serving it and the two URLs to give.
 
 # Commits
 
-Always commit your work in logical chunks.
+Commit your work in logical chunks, each focused and independently valid.
 
-- Inspect `git status --short` and the relevant diffs before staging. Preserve unrelated work.
-- Stage explicit paths. Review the staged diff with `git diff --cached` before committing.
-- Keep each commit focused, coherent, and independently valid. Split unrelated changes into separate commits.
+- Read `git status --short` and the relevant diffs first, and preserve unrelated work. Stage explicit paths and review `git diff --cached`.
 - Run the repository's relevant validation before committing. Report failures instead of bypassing them.
-- Use Conventional Commits: `<type>(<scope>): <summary>`.
-- Use an imperative, lowercase summary under 72 characters. Use a standard type such as `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `build`, or `ci`.
-- Add a body when the reason is not clear from the summary. Explain why the change is needed, not a line-by-line account of what changed.
-- Reference issue IDs in the footer when available.
+- Use Conventional Commits: `<type>(<scope>): <summary>`, imperative and lowercase, under 72 characters, with a standard type such as `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `build`, or `ci`. Add a body explaining why when the reason is not clear from the summary, and put issue IDs in the footer.
 - Keep secrets and unrequested generated artifacts out of commits.
-- Preserve hooks. Do not use `--no-verify`. Rewrite history, amend commits, or force-push only when the user explicitly asks.
+- Keep hooks running: commit without `--no-verify`. Amend, rewrite history, or force-push only when the user asks.
 
 # Merging
 
-When a branch is ready, squash and merge it into the default branch (`main`, or `master` where that is the default) yourself. Do not open a pull request.
+When a branch is ready, squash-merge it into the default branch (`main`, or `master` where that is the default) yourself instead of opening a pull request: validate the branch, pull the default branch, run `git merge --squash <branch>`, commit once with a Conventional Commits message for the whole branch, and push. Then delete the branch locally and on the remote, and remove its worktree if it has one.
 
-1. Run the repository's validation on the branch and confirm it passes.
-2. Switch to the default branch and pull the latest changes.
-3. Run `git merge --squash <branch>`, then commit once with a Conventional Commits message that sums up the whole branch.
-4. Push the default branch.
-5. Delete the merged branch locally and on the remote, and remove its worktree if it has one.
-
-If the squash merge conflicts, resolve it on the default branch and run validation again before you commit. If the push is rejected, pull, rebase your squash commit onto the remote, and push again; never force-push the default branch.
+On a conflict, resolve it on the default branch and validate again before committing. On a rejected push, pull, rebase the squash commit onto the remote, and push again; the default branch is never force-pushed.
 
 # Autonomy
 
@@ -102,17 +79,6 @@ Hand a step to the user only when it is one of these:
 - **Critical**: a deploy, a destructive or irreversible change to production or shared data, or a step only a person can do (a new login, 2FA, passkey, captcha, physical device).
 
 At a hand-off, finish all the work around it first. Ask for the single step in one message, say exactly what to do, and say what you will do once it is done.
-
-# Executor
-
-Executor works like Code Mode. Its apps expose tools under `tools.<app-slug>.<tool>`, and you reach them through `search`, `describe`, `call`, and `execute`, not as direct tool calls.
-
-- Find tools with `search`, then read exact signatures with `describe`. Never guess tool paths or argument names.
-- Use `call` for one call or a few independent calls. Pass an array to run them concurrently.
-- Use `execute` with a JavaScript program when one result feeds the next call, or when a large result needs filtering. Inside the program, the same paths are async functions. Await every call and return only the data you need.
-- When a call pauses for approval or input, show the request to the user and resume it. Never repeat the call or rerun the program.
-- Credentials go only through Executor's connection links. Never ask for secrets in chat or put them in code.
-- If no app provides what you need, search the catalog and propose the match to install or import. Propose building a new app only when nothing fits; read the `app-authoring` skill first.
 
 # Code Mode
 
