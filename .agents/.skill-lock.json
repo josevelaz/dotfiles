@@ -247,16 +247,6 @@
       "skillFolderHash": "d3d60f78916e8c17a598c39738e45ab419603f06",
       "installedAt": "2026-11-29T01:52:35.999Z",
       "updatedAt": "2026-11-29T01:52:35.999Z"
-    },
-    "swarm": {
-      "source": "backnotprop/pstack",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/backnotprop/pstack.git",
-      "commit": "3d02484fd5f14d624160d7b07cefbffd5e667550",
-      "skillPath": "skills/swarm/SKILL.md",
-      "skillFolderHash": "2465664492e3ca747c8aa6fb59a1a92e0fcda4fc",
-      "installedAt": "2026-11-30T04:20:04.259Z",
-      "updatedAt": "2026-11-30T04:20:04.259Z"
     }
   },
   "lastSelectedAgents": [
