@@ -169,6 +169,19 @@ async function editedTargets(): Promise<string[]> {
     .filter((path) => !skip.has(path))
 }
 
+function networkFailure(stderr: string): boolean {
+  return /timed out|Connection (reset|refused)|Could not resolve host|Network is unreachable|Temporary failure in name resolution|kex_exchange_identification|banner exchange|Undefined error/.test(stderr)
+}
+
+async function pullWithRetry(): Promise<{ code: number; stdout: string; stderr: string }> {
+  for (let attempt = 1; ; attempt++) {
+    const result = await run(["git", "pull", "-q", "--rebase"])
+    if (result.code === 0 || attempt === 3 || !networkFailure(result.stderr)) return result
+    log(`pull failed on a network error; retrying (${attempt}/3)`)
+    await Bun.sleep(10000)
+  }
+}
+
 async function sync(batch: string[]): Promise<void> {
   const edited = await editedTargets()
   if (edited.length > 0) {
@@ -187,7 +200,7 @@ async function sync(batch: string[]): Promise<void> {
   }
 
   const before = await rev("HEAD")
-  const pull = await run(["git", "pull", "-q", "--rebase"])
+  const pull = await pullWithRetry()
   if (pull.code !== 0) {
     await run(["git", "rebase", "--abort"])
     fail("Dotfiles sync stopped", `git pull --rebase failed on ${host}. Resolve it in ${repo}.\n${pull.stderr}`)
