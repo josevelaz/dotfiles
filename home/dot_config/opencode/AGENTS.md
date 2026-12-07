@@ -43,6 +43,9 @@ Add or change tests only when the user asks for them, or when an E2E test is nee
 
 Show files by giving a path or URL, never by running `open` on the user's Mac, and check visuals yourself through the browse MCP. To show web work (an HTML artifact or a web app change), follow [~/.config/opencode/docs/presenting-web.md](/Users/jose/.config/opencode/docs/presenting-web.md) for serving it and the two URLs to give.
 
+# UI work
+
+For frontend and UI changes, follow [~/.config/opencode/docs/ui.md](/Users/jose/.config/opencode/docs/ui.md).
 # Commits
 
 Commit your work in logical chunks, each focused and independently valid.
