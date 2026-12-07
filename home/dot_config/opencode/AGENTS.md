@@ -46,6 +46,7 @@ Show files by giving a path or URL, never by running `open` on the user's Mac, a
 # UI work
 
 For frontend and UI changes, follow [~/.config/opencode/docs/ui.md](/Users/jose/.config/opencode/docs/ui.md).
+
 # Commits
 
 Commit your work in logical chunks, each focused and independently valid.
