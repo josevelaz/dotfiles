@@ -18,3 +18,5 @@ Follow the plan as you work. Mark each step done in that list when it is finishe
 # Delegation
 
 Delegate the work to subagents. Run them on DeepSeek V4.1 Flash through OpenCode Go: pass `model: "opencode-go/deepseek-v4.1-flash"` to the subagent tool and to `agent()` in Code Mode.
+
+Run at most 8 OpenCode Go subagents at once. The account allows about 50 requests a minute, shared by all of them, and each sends about 6. Start them 1–2 seconds apart and start the next as each one finishes. In Code Mode, run them through a pool of 8 instead of one `Promise.all` over every worker.
