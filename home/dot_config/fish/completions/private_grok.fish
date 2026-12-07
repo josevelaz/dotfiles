@@ -909,6 +909,8 @@ complete -c grok -n "__fish_grok_using_subcommand v" -s h -l help -d 'Print help
 complete -c grok -n "__fish_grok_using_subcommand v" -l debug -d 'Enable debug logging'
 complete -c grok -n "__fish_grok_using_subcommand v" -l disable-indexing -d 'Flags for steps this CLI never has, such as indexing the repository or approving each MCP server. Parsing accepts and ignores them'
 complete -c grok -n "__fish_grok_using_subcommand v" -l show-thinking -d 'Adds the model\'s thinking to the `json` result as `thinking_blocks`. A print run that writes text refuses it'
+complete -c grok -n "__fish_grok_using_subcommand completions" -l name -d 'Internal: the command the script completes. Hidden' -r -f -a "grok\t''
+gork\t''"
 complete -c grok -n "__fish_grok_using_subcommand completions" -l leader-socket -d 'Use a custom leader socket path instead of the default `~/.grok/leader.sock`' -r -F
 complete -c grok -n "__fish_grok_using_subcommand completions" -l debug-file -d 'Write debug logs to FILE' -r -F
 complete -c grok -n "__fish_grok_using_subcommand completions" -l api-key -d '`CURSOR_API_KEY` for this run. Prefer the variable: other local users can read a flag\'s value in the process list' -r
