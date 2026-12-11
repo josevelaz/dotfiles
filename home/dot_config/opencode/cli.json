@@ -22,6 +22,12 @@
     "notifications": true,
     "sound": true
   },
+  "experimental": {
+    "new-designs": true,
+    "client-mcp": true,
+    "session-find": true,
+    "rich_media": true
+  },
   "plugins": [
     {
       "package": "./project-notes",
