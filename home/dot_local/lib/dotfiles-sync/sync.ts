@@ -206,15 +206,26 @@ async function sync(batch: string[]): Promise<void> {
     fail("Dotfiles sync stopped", `git pull --rebase failed on ${host}. Resolve it in ${repo}.\n${pull.stderr}`)
     return
   }
-  const pulled = (await rev("HEAD")) !== before
+  let pulled = (await rev("HEAD")) !== before
 
   let pushed = false
   const ahead = Number((await run(["git", "rev-list", "--count", "@{u}..HEAD"])).stdout || "0")
   if (ahead > 0) {
-    const push = await run(["git", "push", "-q"])
+    let push = await run(["git", "push", "-q"])
     if (push.code !== 0) {
-      fail("Dotfiles push failed", push.stderr)
-      return
+      log(`push rejected; pulling and retrying (${push.stderr})`)
+      const retry = await pullWithRetry()
+      if (retry.code !== 0) {
+        await run(["git", "rebase", "--abort"])
+        fail("Dotfiles push failed", retry.stderr)
+        return
+      }
+      pulled = pulled || (await rev("HEAD")) !== before
+      push = await run(["git", "push", "-q"])
+      if (push.code !== 0) {
+        fail("Dotfiles push failed", push.stderr)
+        return
+      }
     }
     pushed = true
   }
