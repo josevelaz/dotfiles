@@ -2,6 +2,7 @@ import { Plugin } from "@opencode/plugin"
 import { writeFile } from "node:fs/promises"
 import { setTimeout as sleep } from "node:timers/promises"
 import { fileURLToPath } from "node:url"
+import { DEFAULT_CUA_WORKSPACE, moveWindowToWorkspace } from "./omniwm"
 import { CuaMcpClient, type McpToolResult } from "./mcp-client"
 import {
   CuaState,
@@ -84,12 +85,43 @@ export default Plugin.define({
         if (state.hasActiveSession(session)) return
         let pending = starting.get(session)
         if (!pending) {
-          pending = call("start_session")
-            .then(() => state.markSessionActive(session))
+          const badge = { show_session_label: true }
+          pending = call("start_session", {
+            cursor_badge: badge,
+            cursor_motion: {
+              style: "signature_arc",
+              timing: "steady",
+              idle_hide_ms: 0,
+              effects: { glow: "on", ripple: "on", trail: "on", squish: "on" },
+            },
+          })
+            .catch((error) => {
+              signal.throwIfAborted()
+              if (!/invalid params|cursor_motion|cursor_badge|unknown field/i.test(String(error))) throw error
+              return call("start_session")
+            })
+            .then(async () => {
+              await call("set_agent_cursor_enabled", { enabled: true }, 5000).catch(() => {})
+              await call("set_agent_cursor_badge", badge, 5000).catch(() => {})
+              state.markSessionActive(session)
+            })
             .finally(() => starting.delete(session))
           starting.set(session, pending)
         }
         await pending
+        signal.throwIfAborted()
+      }
+      async function glide(win: WindowRecord, point?: { x: number; y: number }, ref?: string) {
+        if (!point && ref) {
+          try {
+            point = elementCenter(state.resolveRef(win.windowId, ref))
+          } catch {
+            return
+          }
+        }
+        if (!point) return
+        await start()
+        await call("move_cursor", { target: { kind: "window", ...location(win) }, ...point }, 5000).catch(() => {})
         signal.throwIfAborted()
       }
       async function list(pid?: number, on_screen_only?: boolean, timeoutMs?: number) {
@@ -144,7 +176,7 @@ export default Plugin.define({
           truncated: snapshot.truncated || body.truncated === true,
         }
       }
-      return { session, signal, call, start, list, resolve, target, input, save }
+      return { session, signal, call, start, glide, list, resolve, target, input, save }
     }
 
     ctx.skill.transform((editor) => {
@@ -210,9 +242,10 @@ export default Plugin.define({
       })
       add(
         "windows",
-        "List windows and optionally apps, open an app, attach an alias or close a window. quit and force affect the entire app.",
+        "List windows and optionally apps, open an app, attach, move or close a window. Open and attach use OmniWM workspace 10 by default; workspace: false opts out. quit and force affect the entire app.",
         object({
-          action: choice("list", "open", "attach", "close"),
+          action: choice("list", "open", "attach", "move", "close"),
+          workspace: { anyOf: [{ type: "string", minLength: 1 }, { type: "boolean", const: false }] },
           window: windowSchema,
           id: str,
           pid: positive,
@@ -230,6 +263,7 @@ export default Plugin.define({
         async (
           a: {
             action?: string
+            workspace?: string | false
             window?: WindowHandle
             id?: string
             pid?: number
@@ -246,6 +280,26 @@ export default Plugin.define({
           },
           d,
         ) => {
+          async function place(win: WindowRecord, windows?: ReturnType<typeof normalizeRawWindows>) {
+            const { windowId, pid } = win
+            const workspace = a.workspace === false ? false : a.workspace?.trim() || DEFAULT_CUA_WORKSPACE
+            const omniwm = workspace === false
+              ? { moved: false, skipped: "disabled" }
+              : await moveWindowToWorkspace({ windowId, pid, workspace, signal: d.signal })
+            if (omniwm.moved || !win.bounds) {
+              const fresh = await d.list(pid, false, 2500).catch(() => [])
+              d.signal.throwIfAborted()
+              const updated = fresh.find((w) => w.windowId === windowId && w.pid === pid)
+              if (updated) {
+                win = state.registerWindow({ ...win, ...updated })
+                if (windows) windows[0] = updated
+              }
+            }
+            const { bounds } = win
+            if (bounds && a.action !== "move")
+              await d.glide(win, { x: Math.round(bounds.width / 2), y: Math.round(bounds.height / 2) })
+            return result({ ...handle(win), bounds, windows, workspace, omniwm })
+          }
           if (a.action === "open") {
             const bundle_id = a.bundleId ?? (!a.name && a.app?.includes(".") ? a.app : undefined)
             const name = bundle_id ? undefined : (a.name ?? a.app)
@@ -275,9 +329,14 @@ export default Plugin.define({
               bundleId: typeof launched.bundle_id === "string" ? launched.bundle_id : bundle_id,
               openedByAgent: true,
             })
-            return result({ ...handle(win), windows })
+            return place(win, windows)
           }
-          if (a.action === "attach") return result(handle(await d.resolve(a.window, a.pid, a.id, true)))
+          if (a.action === "attach") {
+            const win = await d.resolve(a.window, a.pid, a.id, true)
+            await d.start()
+            return place(win)
+          }
+          if (a.action === "move") return place(await d.resolve(a.window))
           if (a.action === "close") {
             const win = await d.resolve(a.window)
             if (a.force) await d.input("kill_app", { pid: win.pid })
@@ -365,11 +424,11 @@ export default Plugin.define({
             throw new Error("Provide either ref or both x and y")
           const win = await d.resolve(a.window)
           const args = { ...d.target(win, a.ref), x: a.x, y: a.y }
-          if (a.clickCount === 2) {
-            if ((a.button && a.button !== "left") || a.modifiers?.length || a.action || a.fromZoom)
-              throw new Error("double_click does not support custom buttons, modifiers, actions or zoom")
-            return result(await d.input("double_click", args))
-          }
+          if (a.clickCount === 2 && ((a.button && a.button !== "left") || a.modifiers?.length || a.action || a.fromZoom))
+            throw new Error("double_click does not support custom buttons, modifiers, actions or zoom")
+          if (!a.fromZoom)
+            await d.glide(win, a.x !== undefined && a.y !== undefined ? { x: a.x, y: a.y } : undefined, a.ref)
+          if (a.clickCount === 2) return result(await d.input("double_click", args))
           return result(
             await d.input("click", {
               ...args,
@@ -398,6 +457,7 @@ export default Plugin.define({
           const win = await d.resolve(a.window)
           for (const { ref, value } of fields) {
             const target = d.target(win, ref)
+            await d.glide(win, undefined, ref)
             if (a.method !== "type") {
               await d.start()
               try {
@@ -421,7 +481,9 @@ export default Plugin.define({
         "Type text into a ref or the focused control.",
         targeted({ text: str, ref: str, delayMs: ms, submit: bool }, "text"),
         async (a: Target & { text: string; ref?: string; delayMs?: number; submit?: boolean }, d) => {
-          const target = d.target(await d.resolve(a.window), a.ref)
+          const win = await d.resolve(a.window)
+          const target = d.target(win, a.ref)
+          if (a.ref) await d.glide(win, undefined, a.ref)
           const response = await d.input("type_text", { ...target, text: a.text, delay_ms: a.delayMs })
           if (a.submit) await d.input("press_key", { ...target, key: "return" })
           return result(response)
@@ -459,15 +521,19 @@ export default Plugin.define({
           { direction: choice("up", "down", "left", "right"), amount: positive, by: choice("line", "page"), ref: str },
           "direction",
         ),
-        async (a: Target & { direction: string; amount?: number; by?: string; ref?: string }, d) =>
-          result(
+        async (a: Target & { direction: string; amount?: number; by?: string; ref?: string }, d) => {
+          const win = await d.resolve(a.window)
+          const target = d.target(win, a.ref)
+          if (a.ref) await d.glide(win, undefined, a.ref)
+          return result(
             await d.input("scroll", {
-              ...d.target(await d.resolve(a.window), a.ref),
+              ...target,
               direction: a.direction,
               amount: a.amount,
               by: a.by,
             }),
-          ),
+          )
+        },
       )
       add(
         "drag",
@@ -657,18 +723,45 @@ export default Plugin.define({
       )
       add(
         "session",
-        "Start, end or inspect this OpenCode session's driver session.",
-        object({ action: choice("start", "end", "status") }, ["action"]),
-        async (a: { action: string }, d) => {
-          if (a.action === "start") await d.start()
+        "Start or adjust the cursor with start, inspect it with status, or end the driver session.",
+        object({
+          action: choice("start", "end", "status"),
+          cursor: bool,
+          showBadge: bool,
+          style: choice("signature_arc", "spring_settle", "magnetic", "comet_swoop", "adaptive", "classic"),
+          timing: choice("native", "fitts", "fixed", "relaxed", "steady", "calm", "deliberate"),
+          idleHideMs: ms,
+        }, ["action"]),
+        async (a: {
+          action: string
+          cursor?: boolean
+          showBadge?: boolean
+          style?: string
+          timing?: string
+          idleHideMs?: number
+        }, d) => {
+          if (a.action === "start") {
+            await d.start()
+            if (a.cursor !== undefined) await d.call("set_agent_cursor_enabled", { enabled: a.cursor })
+            if (a.showBadge !== undefined)
+              await d.call("set_agent_cursor_badge", { show_session_label: a.showBadge })
+            if (a.style || a.timing || a.idleHideMs !== undefined)
+              await d.call("set_agent_cursor_motion", { style: a.style, timing: a.timing, idle_hide_ms: a.idleHideMs })
+          }
           if (a.action === "end") {
             await starting.get(d.session)
             await d.call("end_session")
             state.clearSession(d.session)
           }
+          const active = state.hasActiveSession(d.session)
+          const cursorState = active && a.action === "status"
+            ? await d.call("get_agent_cursor_state", {}, 5000).then(data).catch(() => null)
+            : undefined
+          d.signal.throwIfAborted()
           return result({
             session: d.session,
-            active: state.hasActiveSession(d.session),
+            active,
+            cursorState,
             activeSessions: state.listActiveSessions(),
           })
         },
