@@ -1,18 +1,20 @@
 ---
 name: orchestrate
-description: Hand a big job to a separate orchestrator session that fans out subagents and only reports back when it needs you or is done.
+description: Hand a big job to an orchestrator subagent that runs a swarm of implementers in their own worktrees and only reports back when it needs you or is done.
 disable-model-invocation: true
 ---
 
 # Orchestrate
 
-Three layers keep this session **quiet**:
+Three layers of delegation keep this session **quiet**:
 
 1. **Main session** (this one): talks with the human, frames the job, answers escalations, checks the result.
-2. **Orchestrator**: a separate top-level session on the `orchestrator` agent. It plans, fans out workers, collects their results, reviews and lands the work.
-3. **Workers**: subagents of the orchestrator, each on its own configured model.
+2. **Orchestrator**: a subagent of this session on the `orchestrator` agent (Opus 5.5, high). It plans, runs the swarm, reviews and lands the work.
+3. **Implementers**: subagents of the orchestrator on the `implementer` agent (GPT-6.3 Astra, low), one per slice, each in its own git worktree and branch.
 
-Worker results stop at the orchestrator. This session hears from the build only twice: a **reply needed**, or the **final report**. It can still open any orchestrator or worker session at will with `tools.opencode.session.read`.
+This needs `experimental.subagent_depth` of at least 2 in the OpenCode config; at the default of 1 the orchestrator cannot spawn workers. Implementers sit at the last level and cannot spawn subagents of their own.
+
+Worker results stop at the orchestrator. The orchestrator ends a run only to send a **reply needed** or the **final report**, so each background result from it is one of those two. Open any orchestrator or worker session at will with `tools.opencode.session.read`.
 
 ## 1. Frame
 
@@ -20,27 +22,28 @@ Pin down, with the human if needed, what the orchestrator cannot ask later:
 
 - **Goal**: the finished change, in one or two lines.
 - **Done predicate**: the checkable outcomes that prove it, and the validation that must pass.
-- **Scope**: the repo or folder, what is out of bounds, and the merge rules.
+- **Scope**: the repo path, the base branch, what is out of bounds, and the merge rules.
 - **Standing answers**: decisions the human has already made that workers will run into.
 
 Done when every item is written down; the orchestrator gets nothing else.
 
 ## 2. Hand off
 
-Run one `execute` script that:
+Call the subagent tool with `agent: "orchestrator"`, a description of `Orchestrate: <goal>`, and a prompt that:
 
-1. Reads this session: `fetch("opencode:///api/session/current")` gives its `id`, `model` and `location`.
-2. Creates the orchestrator: `POST opencode:///api/session` with `{ title: "Orchestrator: <goal>", agent: "orchestrator", model: <this session's model>, location: <this session's location>, metadata: { orchestrate: { mainSessionID } } }`. Leave out `parentID`: a child would send every idle report here, and the point is silence. Pass `model` explicitly; a session created without one runs on the server's fallback model.
-3. Sends the kickoff: `POST opencode:///api/session/<orchestratorID>/prompt` with text that names the main session id, tells it to read and follow `~/.agents/skills/orchestrate/ORCHESTRATOR.md`, and carries the frame from step 1 in full.
+- tells it to read and follow `~/.agents/skills/orchestrate/ORCHESTRATOR.md`;
+- carries the frame from step 1 in full.
 
-Tell the human the orchestrator's session id and title, then end the turn.
+Leave `model` unset; the agent config sets the model and variant. Tell the human the orchestrator's session id, then end the turn.
 
 ## 3. Answer
 
-A message starting `[orchestrate:question]` is a reply needed. Settle it from what the human already said; ask them only when it is theirs to decide or do. Send the answer with `POST opencode:///api/session/<orchestratorID>/prompt` (`delivery: "steer"`), quoting the question it answers, then go quiet again.
+A background result starting `[orchestrate:question]` is a reply needed. Settle it from what the human already said; ask them only when it is theirs to decide or do. Send the answer with the subagent tool, passing the orchestrator's `sessionID` and quoting the question it answers, then go quiet again.
 
-When the human changes direction mid-run, pass it on the same way.
+When the human changes direction mid-run, send it the same way.
+
+A background result that starts with neither tag means the orchestrator stopped early: a crash, a usage limit, or a broken rule. Read its session, then resume it with its `sessionID` and say what to do next.
 
 ## 4. Take back
 
-A message starting `[orchestrate:done]` is the final report. Check it against the done predicate yourself: rerun the validation, read the landed diff, open a worker session when a line looks thin. Anything that fails goes back to the orchestrator as a prompt. When every outcome holds, give the human the result.
+A background result starting `[orchestrate:done]` is the final report. Check it against the done predicate yourself: rerun the validation, read the landed diff, open a worker session when a line looks thin. Anything that fails goes back to the orchestrator through its `sessionID`. When every outcome holds, give the human the result.
