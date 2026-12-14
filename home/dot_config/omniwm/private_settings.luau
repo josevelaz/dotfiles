@@ -152,6 +152,11 @@ local settings: OmniWMSettings = {
             bundleId = "com.github.th-ch.youtube-music",
             id = "128566EA-DC23-421E-808A-A49E6D6A6C7B",
         },
+        {
+            assignToWorkspace = "10",
+            bundleId = "com.orcaslicer.OrcaSlicer",
+            id = "9A14B83F-E81A-4BE1-A99C-16E5C1F55B23",
+        },
     },
     appTheming = {
         custom = {},
