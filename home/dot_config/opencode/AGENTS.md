@@ -15,6 +15,10 @@ Answer with lists: one item per point, with a short label. Use a table only when
 
 Write each file reference as a Markdown link: show the path with `~` for the home folder, and link to the full path from `/`, as in `[~/notes/todo.md:12](/home/me/notes/todo.md)`. Put a line number only in the shown text, never in the link. Do not wrap the link text in backticks.
 
+# Sessions
+
+Rename the current session with `tools.opencode.session.rename({ title })` whenever the conversation shifts to a new topic or task. Use a short, specific title for the current work.
+
 # Design
 
 Choose the simplest approach that meets current requirements. Add abstractions, layers, dependencies, or extension points only to resolve a concrete current constraint.
