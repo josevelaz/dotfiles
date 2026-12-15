@@ -46,6 +46,13 @@ function parseFact(raw) {
     };
 }
 
+function parseShare(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const percent = readNumber(raw.percent);
+    if (percent == null) return null;
+    return { label: readText(raw.label), percent: Math.min(100, Math.max(0, percent)) };
+}
+
 function parseEach(list, parse) {
     if (!Array.isArray(list)) return [];
     const parsed = [];
@@ -67,6 +74,7 @@ function parseAccount(raw) {
         plan: readText(raw.plan),
         meters: parseEach(raw.meters, parseMeter),
         facts: parseEach(raw.facts, parseFact),
+        shares: parseEach(raw.shares, parseShare),
         error: readText(raw.error),
     };
 }

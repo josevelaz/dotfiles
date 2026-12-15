@@ -70,6 +70,11 @@ function percent(value) {
     return `${Math.round(value)}%`;
 }
 
+function sharePercent(value) {
+    if (value > 0 && value < 1) return "<1%";
+    return percent(value);
+}
+
 module.exports = {
     MINUTE_MS,
     resetPhrase,
@@ -81,4 +86,5 @@ module.exports = {
     updatedText,
     percentLeft,
     percent,
+    sharePercent,
 };

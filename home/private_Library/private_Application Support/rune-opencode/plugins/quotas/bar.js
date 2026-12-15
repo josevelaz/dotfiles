@@ -1,10 +1,10 @@
 const ui = require("@opencode/ui");
 
 const FILL = Object.freeze({ normal: "surface-inverse", warning: "status-warning", danger: "status-danger" });
-const GAP = Object.freeze({ reserve: "status-success", deficit: "status-danger" });
+const GAP = Object.freeze({ reserve: "status-success", deficit: "status-danger-bg" });
+const MARKER_FILL = Object.freeze({ reserve: "text-strong", deficit: "status-danger", "on-pace": "text-strong" });
 const PACE_TEXT = Object.freeze({ reserve: "status-success", deficit: "status-danger-strong", "on-pace": "text-weaker" });
 const TRACK = "surface-3";
-const MARKER = "text-strong";
 const MARKER_WIDTH = 2;
 const MARKER_OVERHANG = 3;
 
@@ -27,7 +27,7 @@ function paceBar(options) {
     const { left, level, pace, width, height, label } = options;
     const radius = height / 2;
     const fill = FILL[level];
-    if (pace == null) {
+    if (pace == null || left <= 0) {
         return frame(width, height, label, [
             half("track", 1, height, [radius, radius, radius, radius], [
                 piece("fill", left, fill, height),
@@ -53,7 +53,7 @@ function paceBar(options) {
             w: MARKER_WIDTH,
             h: height + MARKER_OVERHANG * 2,
             radius: MARKER_WIDTH / 2,
-            fill: MARKER,
+            fill: MARKER_FILL[pace.status],
         }),
         half("after", 100 - expectedLeft, height, [0, radius, radius, 0], after),
     ]);

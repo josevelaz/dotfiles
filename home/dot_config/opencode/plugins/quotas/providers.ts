@@ -28,7 +28,13 @@ export interface Account {
   plan?: string
   meters: Meter[]
   facts: Fact[]
+  shares?: Share[]
   error?: string
+}
+
+export interface Share {
+  label: string
+  percent: number
 }
 
 export interface OAuthValue {
@@ -298,9 +304,13 @@ export async function google(credentialID: string, label: string, value: OAuthVa
   })
   const shares = list(data.modelUsages)
     .map(record)
-    .filter((m) => text(m.modelId))
-    .map((m) => `${m.modelId} ${Math.round(Number(m.usedPercentage ?? 0))}%`)
-  if (shares.length > 0) account.facts.push({ label: "Share by model", value: shares.join(", ") })
+    .flatMap((m) => {
+      const id = text(m.modelId)
+      const share = percent(m.usedPercentage ?? 0)
+      return id && share !== null ? [{ label: titleCase(id.replace(/^gemini-/, "Gemini ")), percent: share }] : []
+    })
+    .sort((a, b) => b.percent - a.percent)
+  if (shares.length > 0) account.shares = shares
   return account
 }
 

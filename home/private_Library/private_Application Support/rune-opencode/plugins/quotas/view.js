@@ -4,6 +4,9 @@ const format = require("./format");
 const bar = require("./bar");
 
 const BAR_HEIGHT = 4;
+const SHARE_BAR_HEIGHT = 2;
+const SHARE_LABEL_WIDTH = 132;
+const SHARE_PERCENT_WIDTH = 36;
 const FULL_WIDTH = "full";
 const LONG_FACT_LENGTH = 24;
 
@@ -60,6 +63,31 @@ function meterRow(I18n, meter, now, index) {
     ]);
 }
 
+function shareRow(share, index) {
+    const amount = format.sharePercent(share.percent);
+    return ui.row({ key: `share-${index}`, w: "full", gap: 8, align: "center" }, [
+        ui.text(share.label, { size: 12, color: "text-base", w: SHARE_LABEL_WIDTH, truncate: true }),
+        ui.box({ grow: 1, minW: 0 }, [
+            bar.paceBar({
+                left: share.percent,
+                level: "normal",
+                pace: null,
+                width: FULL_WIDTH,
+                height: SHARE_BAR_HEIGHT,
+                label: `${share.label}: ${amount}`,
+            }),
+        ]),
+        ui.text(amount, { size: 11, color: "text-weak", tabular: true, noWrap: true, w: SHARE_PERCENT_WIDTH, textAlign: "end" }),
+    ]);
+}
+
+function sharesSection(shares) {
+    return ui.col({ key: "shares", w: "full", gap: 4, role: "group", label: "Usage by model" }, [
+        ui.text("Usage by model", { size: 12, color: "text-weak" }),
+        ...shares.map((share, index) => shareRow(share, index)),
+    ]);
+}
+
 function factRow(fact, now, index) {
     const expiry =
         fact.until != null
@@ -104,6 +132,7 @@ function accountCard(I18n, account, now) {
     account.meters.forEach((meter, index) => {
         children.push(meterRow(I18n, meter, now, index));
     });
+    if (account.shares.length > 0) children.push(sharesSection(account.shares));
     if (account.facts.length > 0) {
         children.push(
             ui.col(

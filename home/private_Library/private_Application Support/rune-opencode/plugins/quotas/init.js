@@ -16,6 +16,7 @@ module.exports = plugin.defineWindow((ctx) => {
     const I18n = ctx.GetService("I18n");
     const Theme = ctx.GetService("Theme");
 
+    const instance = System.RandomId();
     const changed = ctx.CreateSignal();
     const clock = ctx.CreateSignal();
     const state = { accounts: [], fetchedAt: null, loaded: false, loading: false, failed: false };
@@ -75,7 +76,7 @@ module.exports = plugin.defineWindow((ctx) => {
     }
 
     function surfaceVersion(minute, extra) {
-        return `${changed.Version()}:${minute}:${extra}:${Theme.Current().id}:${I18n.Locale().id}`;
+        return `${instance}:${changed.Version()}:${minute}:${extra}:${Theme.Current().id}:${I18n.Locale().id}`;
     }
 
     ctx.AddCommand({
