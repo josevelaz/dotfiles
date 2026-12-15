@@ -17,7 +17,7 @@ Follow the plan as you work. Mark each step done in that list when it is finishe
 
 # Delegation
 
-Delegate the work to subagents.
+Delegate the work as a swarm, every time. Split it into independent slices, write each slice a brief that stands alone, and run one subagent per slice in parallel. A task with one slice is a swarm of one. Give each worker that writes code its own git worktree or output path, then review and merge their results yourself.
 
 Put no concurrency cap on subagents outside OpenCode Go: fan out unlimited parallel workers when the task allows.
 
