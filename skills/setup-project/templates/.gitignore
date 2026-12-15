@@ -1,5 +1,14 @@
 node_modules/
+.alchemy/
+.tear-failures/
+.worktrees/
 dist/
+target/
 coverage/
+env.d.ts
+.env
+.env.local
+.env.*.local
+!.env.schema
 *.log
 .DS_Store

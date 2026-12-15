@@ -1,0 +1,21 @@
+[package]
+name = "<crate-name>"
+edition = "2024"
+version = "0.1.0"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "<crate-name>"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+rune.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen.workspace = true

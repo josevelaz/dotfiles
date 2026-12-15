@@ -10,6 +10,7 @@
   "ignorePatterns": [
     ".agent/**",
     ".agents/**",
+    ".alchemy/**",
     ".claude/**",
     ".codex/**",
     ".continue/**",
@@ -20,7 +21,11 @@
     ".pi/**",
     ".roo/**",
     ".windsurf/**",
+    ".worktrees/**",
+    "target/**",
+    "dist/**",
     "tools/oxlint/anti-slop/**",
+    "env.d.ts",
     "pnpm-lock.yaml"
   ]
 }

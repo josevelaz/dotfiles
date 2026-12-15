@@ -1,0 +1,23 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: <node-major>
+      - uses: oven-sh/setup-bun@v2
+      - run: npm install --global pnpm@<pnpm-version>
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run env:types
+      - run: pnpm run validate
+      - run: pnpm test

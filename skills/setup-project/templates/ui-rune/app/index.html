@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title><Project name></title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        overscroll-behavior: none;
+        touch-action: none;
+      }
+      canvas {
+        touch-action: none !important;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      p {
+        font: 16px/1.5 system-ui;
+        margin: 24px;
+      }
+    </style>
+  </head>
+  <body>
+    <p role="status">Loading <Project name>…</p>
+    <script type="module">
+      const status = document.querySelector("p");
+      try {
+        const { default: init } = await import("./app.js");
+        await init();
+        status.remove();
+      } catch {
+        status.textContent = "Could not load <Project name>. Reload to retry.";
+      }
+    </script>
+  </body>
+</html>
