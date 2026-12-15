@@ -22,6 +22,14 @@ function resetText(I18n, resetsAt, now) {
     return `Resets ${I18n.Date(resetsAt, "monthDay")}`;
 }
 
+function shortReset(I18n, resetsAt, now) {
+    const remaining = resetsAt - now;
+    if (remaining <= 0) return "now";
+    if (remaining < HOUR_MS) return `${Math.max(1, Math.floor(remaining / MINUTE_MS))}m`;
+    if (remaining < DAY_MS) return `${Math.floor(remaining / HOUR_MS)}h`;
+    return I18n.Date(resetsAt, "monthDay");
+}
+
 function expiryText(until, now) {
     const remaining = until - now;
     if (remaining <= 0) return "Expired";
@@ -43,4 +51,4 @@ function percent(value) {
     return `${Math.round(value)}%`;
 }
 
-module.exports = { MINUTE_MS, resetText, expiryText, updatedText, percentLeft, percent };
+module.exports = { MINUTE_MS, resetText, shortReset, expiryText, updatedText, percentLeft, percent };

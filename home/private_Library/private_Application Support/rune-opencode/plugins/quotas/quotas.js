@@ -5,6 +5,18 @@ const SHORT_NAMES = {
     xai: "Grok",
 };
 
+const ACCOUNT_PROVIDER_BY_MODEL_PROVIDER = new Map([
+    ["claude-agent", "claude-agent"],
+    ["anthropic", "claude-agent"],
+    ["openai", "openai"],
+    ["google-ai-plan", "google-ai-plan"],
+    ["google", "google-ai-plan"],
+    ["xai", "xai"],
+]);
+
+const LOW_LEFT_PERCENT = 25;
+const CRITICAL_LEFT_PERCENT = 10;
+
 function readText(value) {
     if (typeof value === "string") return value;
     if (typeof value === "number" && isFinite(value)) return String(value);
@@ -89,4 +101,24 @@ function shortName(account) {
     return SHORT_NAMES[account.provider] || account.name;
 }
 
-module.exports = { parseList, tightestMeter, everyAccountFailed, shortName };
+function accountForModelProvider(accounts, modelProviderId) {
+    const provider = ACCOUNT_PROVIDER_BY_MODEL_PROVIDER.get(modelProviderId);
+    if (provider == null) return null;
+    const matches = accounts.filter((account) => account.provider === provider);
+    return matches.find((account) => account.error === "") || matches[0] || null;
+}
+
+function remainingLevel(leftPercent) {
+    if (leftPercent <= CRITICAL_LEFT_PERCENT) return "danger";
+    if (leftPercent <= LOW_LEFT_PERCENT) return "warning";
+    return "normal";
+}
+
+module.exports = {
+    parseList,
+    tightestMeter,
+    everyAccountFailed,
+    shortName,
+    accountForModelProvider,
+    remainingLevel,
+};

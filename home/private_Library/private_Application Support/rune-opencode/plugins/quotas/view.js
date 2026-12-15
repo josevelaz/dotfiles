@@ -2,27 +2,21 @@ const ui = require("@opencode/ui");
 const quotas = require("./quotas");
 const format = require("./format");
 
-const LOW_LEFT_PERCENT = 25;
-const CRITICAL_LEFT_PERCENT = 10;
 const BAR_HEIGHT = 4;
+const FULL_WIDTH = "full";
 const LONG_FACT_LENGTH = 24;
 const PILL_ICON_LEVELS = 4;
 const NEUTRAL_PILL_ICON = "window-analytics";
 
 const BAR_FILL = Object.freeze({ normal: "surface-inverse", warning: "status-warning", danger: "status-danger" });
+const PILL_TONE = Object.freeze({ normal: undefined, warning: "warning", danger: "danger" });
 const LABEL_TEXT = Object.freeze({ size: 12, weight: "medium", color: "text-base" });
 const SECONDARY_TEXT = Object.freeze({ size: 11, color: "text-weaker", truncate: true, w: "full" });
 
-function leftLevel(left) {
-    if (left <= CRITICAL_LEFT_PERCENT) return "danger";
-    if (left <= LOW_LEFT_PERCENT) return "warning";
-    return "normal";
-}
-
-function remainingBar(left, level, label) {
+function remainingBar(left, level, label, width) {
     const fraction = left / 100;
     return ui.row(
-        { w: "full", h: BAR_HEIGHT, radius: BAR_HEIGHT / 2, fill: "surface-3", clip: true, role: "img", label },
+        { w: width ?? FULL_WIDTH, h: BAR_HEIGHT, radius: BAR_HEIGHT / 2, fill: "surface-3", clip: true, role: "img", label },
         [ui.box({ h: BAR_HEIGHT, grow: fraction, fill: BAR_FILL[level] }), ui.spacer({ grow: 1 - fraction })]
     );
 }
@@ -41,7 +35,7 @@ function meterRow(I18n, meter, now, index) {
         return ui.col({ key: `meter-${index}`, w: "full", gap: 2 }, [ui.text(meter.label, LABEL_TEXT), sublineNode]);
     }
     const left = format.percentLeft(meter.usedPercent);
-    const level = leftLevel(left);
+    const level = quotas.remainingLevel(left);
     const leftLabel = `${format.percent(left)} left`;
     return ui.col({ key: `meter-${index}`, w: "full", gap: 4 }, [
         ui.row({ w: "full", gap: 8, align: "center" }, [
@@ -98,7 +92,7 @@ function identityRow(account) {
     ]);
 }
 
-function accountCard(I18n, account, now) {
+function accountDetails(I18n, account, now) {
     const children = [identityRow(account)];
     account.meters.forEach((meter, index) => {
         children.push(meterRow(I18n, meter, now, index));
@@ -112,6 +106,14 @@ function accountCard(I18n, account, now) {
         );
     }
     if (account.error !== "") children.push(errorRow(account.error));
+    return children;
+}
+
+function accountLabel(account) {
+    return account.plan !== "" ? `${account.name} ${account.plan}` : account.name;
+}
+
+function accountCard(I18n, account, now) {
     return ui.col(
         {
             key: `account-${account.id}`,
@@ -122,9 +124,9 @@ function accountCard(I18n, account, now) {
             fill: "surface-1",
             border: "border-weak",
             role: "group",
-            label: account.plan !== "" ? `${account.name} ${account.plan}` : account.name,
+            label: accountLabel(account),
         },
-        children
+        accountDetails(I18n, account, now)
     );
 }
 
@@ -227,4 +229,39 @@ function titlebar(state) {
     };
 }
 
-module.exports = { panel, titlebar };
+function composerPill(account) {
+    const name = quotas.shortName(account);
+    const tightest = quotas.tightestMeter([account]);
+    if (tightest == null) {
+        if (account.error === "") return null;
+        return { label: `${name} unavailable`, icon: "warning", tone: "warning", title: `${account.name}: ${account.error}` };
+    }
+    const left = format.percentLeft(tightest.meter.usedPercent);
+    const leftText = `${format.percent(left)} left`;
+    return {
+        label: `${name} ${leftText}`,
+        icon: pillIcon(tightest.meter.usedPercent),
+        tone: PILL_TONE[quotas.remainingLevel(left)],
+        title: `${account.name} quota, ${tightest.meter.label} ${leftText}`,
+    };
+}
+
+function pillMenu(I18n, account, now, onOpenPanel) {
+    return ui.col(
+        { key: `quotas-pill-menu-${account.id}`, w: "full", pad: 8, gap: 12, role: "group", label: accountLabel(account) },
+        [
+            ...accountDetails(I18n, account, now),
+            ui.divider({ key: "menu-divider", color: "border-weak" }),
+            ui.button({
+                key: "quotas-open-panel",
+                text: "Open Quotas panel",
+                variant: "neutral",
+                size: "small",
+                w: "full",
+                onPress: onOpenPanel,
+            }),
+        ]
+    );
+}
+
+module.exports = { panel, titlebar, composerPill, pillMenu, remainingBar };
