@@ -10,6 +10,7 @@ export interface Meter {
   label: string
   usedPercent: number | null
   resetsAt: number | null
+  windowMs: number | null
   detail?: string
 }
 
@@ -57,6 +58,9 @@ const record = (value: unknown): Record<string, unknown> =>
 const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
 
 const text = (value: unknown): string | undefined => (typeof value === "string" && value.trim() ? value.trim() : undefined)
+
+const hour = 3_600_000
+const day = 24 * hour
 
 const titleCase = (value: string) => value.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())
 
@@ -119,24 +123,26 @@ export async function claude(label: string): Promise<Account> {
     for (const limit of limits) {
       const kind = text(limit.kind) ?? "limit"
       const scope = text(record(record(record(limit.scope).model)).display_name)
+      const windowMs = kind === "session" ? 5 * hour : kind.startsWith("weekly") ? 7 * day : null
       const name =
         kind === "session" ? "Session (5h)" : kind === "weekly_all" ? "Weekly" : scope ? `Weekly · ${scope}` : titleCase(kind)
       account.meters.push({
         label: name,
         usedPercent: percent(limit.percent_precise ?? limit.percent),
         resetsAt: time(limit.resets_at),
+        windowMs,
       })
     }
   } else {
-    for (const [key, name] of [
-      ["five_hour", "Session (5h)"],
-      ["seven_day", "Weekly"],
-      ["seven_day_opus", "Weekly · Opus"],
-      ["seven_day_sonnet", "Weekly · Sonnet"],
+    for (const [key, name, windowMs] of [
+      ["five_hour", "Session (5h)", 5 * hour],
+      ["seven_day", "Weekly", 7 * day],
+      ["seven_day_opus", "Weekly · Opus", 7 * day],
+      ["seven_day_sonnet", "Weekly · Sonnet", 7 * day],
     ] as const) {
       const window = record(data[key])
       if (Object.keys(window).length === 0) continue
-      account.meters.push({ label: name, usedPercent: percent(window.utilization), resetsAt: time(window.resets_at) })
+      account.meters.push({ label: name, usedPercent: percent(window.utilization), resetsAt: time(window.resets_at), windowMs })
     }
   }
   const extra = record(data.extra_usage)
@@ -147,6 +153,7 @@ export async function claude(label: string): Promise<Account> {
       label: "Extra usage",
       usedPercent: percent(extra.utilization),
       resetsAt: null,
+      windowMs: null,
       detail: used !== null && cap !== null ? `${used} / ${cap} ${text(extra.currency) ?? ""}`.trim() : undefined,
     })
   }
@@ -231,6 +238,7 @@ export async function chatgpt(credentialID: string, label: string, value: OAuthV
       label: `${prefix}${windowName(window.limit_window_seconds, fallback)}`,
       usedPercent: percent(window.used_percent),
       resetsAt: time(window.reset_at),
+      windowMs: Number(window.limit_window_seconds) > 0 ? Number(window.limit_window_seconds) * 1000 : null,
     })
   }
   const limits = record(usage.rate_limit)
@@ -279,7 +287,15 @@ export async function google(credentialID: string, label: string, value: OAuthVa
     }),
   )
   const remaining = typeof data.remainingPercentage === "number" ? data.remainingPercentage : 0
-  account.meters.push({ label: "Monthly allowance", usedPercent: percent(100 - remaining), resetsAt: time(data.resetTime) })
+  const resetsAt = time(data.resetTime)
+  const monthStart = resetsAt === null ? null : new Date(resetsAt)
+  monthStart?.setUTCMonth(monthStart.getUTCMonth() - 1)
+  account.meters.push({
+    label: "Monthly allowance",
+    usedPercent: percent(100 - remaining),
+    resetsAt,
+    windowMs: resetsAt !== null && monthStart ? resetsAt - monthStart.getTime() : null,
+  })
   const shares = list(data.modelUsages)
     .map(record)
     .filter((m) => text(m.modelId))
@@ -325,10 +341,14 @@ export async function grok(): Promise<Account | undefined> {
       : Number(record(config.onDemandCap).val) > 0
         ? (Number(record(config.onDemandUsed).val) / Number(record(config.onDemandCap).val)) * 100
         : null
+  const periodEnd = time(record(config.currentPeriod).end)
+  const end = periodEnd ?? time(config.billingPeriodEnd)
+  const start = periodEnd !== null ? time(record(config.currentPeriod).start) : time(config.billingPeriodStart)
   account.meters.push({
     label: "Credits",
     usedPercent: percent(used),
-    resetsAt: time(record(config.currentPeriod).end) ?? time(config.billingPeriodEnd),
+    resetsAt: end,
+    windowMs: end !== null && start !== null && end > start ? end - start : null,
   })
   const cents = Number(record(config.prepaidBalance).val ?? (config.prepaidBalance ? 0 : NaN))
   if (Number.isFinite(cents) && cents >= 0) account.facts.push({ label: "Prepaid balance", value: `$${(cents / 100).toFixed(2)}` })

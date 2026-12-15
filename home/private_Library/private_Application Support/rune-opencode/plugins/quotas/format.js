@@ -15,11 +15,16 @@ function duration(ms) {
     return days < 2 && hours > 0 ? `${days}d ${hours}h` : `${days}d`;
 }
 
-function resetText(I18n, resetsAt, now) {
+function resetPhrase(I18n, resetsAt, now) {
     const remaining = resetsAt - now;
-    if (remaining <= 0) return "Resets now";
-    if (remaining < DAY_MS) return `Resets in ${duration(remaining)}`;
-    return `Resets ${I18n.Date(resetsAt, "monthDay")}`;
+    if (remaining <= 0) return "resets now";
+    if (remaining < DAY_MS) return `resets in ${duration(remaining)}`;
+    return `resets ${I18n.Date(resetsAt, "monthDay")}`;
+}
+
+function resetText(I18n, resetsAt, now) {
+    const phrase = resetPhrase(I18n, resetsAt, now);
+    return phrase.charAt(0).toUpperCase() + phrase.slice(1);
 }
 
 function shortReset(I18n, resetsAt, now) {
@@ -28,6 +33,20 @@ function shortReset(I18n, resetsAt, now) {
     if (remaining < HOUR_MS) return `${Math.max(1, Math.floor(remaining / MINUTE_MS))}m`;
     if (remaining < DAY_MS) return `${Math.floor(remaining / HOUR_MS)}h`;
     return I18n.Date(resetsAt, "monthDay");
+}
+
+function paceAmount(pace) {
+    return `${Math.round(Math.abs(pace.delta))}%`;
+}
+
+function paceFigure(pace) {
+    if (pace.status === "on-pace") return "on pace";
+    return pace.status === "reserve" ? `+${paceAmount(pace)}` : `−${paceAmount(pace)}`;
+}
+
+function pacePhrase(pace) {
+    if (pace.status === "on-pace") return "on pace";
+    return pace.status === "reserve" ? `${paceAmount(pace)} in reserve` : `${paceAmount(pace)} in deficit`;
 }
 
 function expiryText(until, now) {
@@ -51,4 +70,15 @@ function percent(value) {
     return `${Math.round(value)}%`;
 }
 
-module.exports = { MINUTE_MS, resetText, shortReset, expiryText, updatedText, percentLeft, percent };
+module.exports = {
+    MINUTE_MS,
+    resetPhrase,
+    resetText,
+    shortReset,
+    paceFigure,
+    pacePhrase,
+    expiryText,
+    updatedText,
+    percentLeft,
+    percent,
+};

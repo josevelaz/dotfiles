@@ -5,17 +5,16 @@ const SHORT_NAMES = {
     xai: "Grok",
 };
 
-const ACCOUNT_PROVIDER_BY_MODEL_PROVIDER = new Map([
-    ["claude-agent", "claude-agent"],
-    ["anthropic", "claude-agent"],
-    ["openai", "openai"],
-    ["google-ai-plan", "google-ai-plan"],
-    ["google", "google-ai-plan"],
-    ["xai", "xai"],
-]);
+const PROVIDER_LOGOS = {
+    "claude-agent": "logo-anthropic",
+    openai: "logo-openai",
+    "google-ai-plan": "logo-googlegemini",
+    xai: "logo-x",
+};
 
 const LOW_LEFT_PERCENT = 25;
 const CRITICAL_LEFT_PERCENT = 10;
+const ON_PACE_PERCENT = 2;
 
 function readText(value) {
     if (typeof value === "string") return value;
@@ -33,6 +32,7 @@ function parseMeter(raw) {
         label: readText(raw.label),
         usedPercent: readNumber(raw.usedPercent),
         resetsAt: readNumber(raw.resetsAt),
+        windowMs: readNumber(raw.windowMs),
         detail: readText(raw.detail),
     };
 }
@@ -80,32 +80,31 @@ function parseList(json) {
     };
 }
 
-function tightestMeter(accounts) {
-    let tightest = null;
-    for (const account of accounts) {
-        for (const meter of account.meters) {
-            if (meter.usedPercent == null) continue;
-            if (tightest == null || meter.usedPercent > tightest.meter.usedPercent) {
-                tightest = { account, meter };
-            }
-        }
+function meterPace(meter, now) {
+    if (meter.usedPercent == null || meter.resetsAt == null || meter.windowMs == null || meter.windowMs <= 0) {
+        return null;
     }
-    return tightest;
+    const start = meter.resetsAt - meter.windowMs;
+    const elapsed = Math.min(1, Math.max(0, (now - start) / meter.windowMs));
+    const expectedUsed = elapsed * 100;
+    const delta = expectedUsed - meter.usedPercent;
+    const status = Math.abs(delta) <= ON_PACE_PERCENT ? "on-pace" : delta > 0 ? "reserve" : "deficit";
+    return { expectedUsed, expectedLeft: 100 - expectedUsed, delta, status };
 }
 
-function everyAccountFailed(accounts) {
-    return accounts.length > 0 && accounts.every((account) => account.error !== "");
-}
-
-function shortName(account) {
-    return SHORT_NAMES[account.provider] || account.name;
-}
-
-function accountForModelProvider(accounts, modelProviderId) {
-    const provider = ACCOUNT_PROVIDER_BY_MODEL_PROVIDER.get(modelProviderId);
-    if (provider == null) return null;
-    const matches = accounts.filter((account) => account.provider === provider);
-    return matches.find((account) => account.error === "") || matches[0] || null;
+function bindingMeter(account, now) {
+    const measured = account.meters.filter((meter) => meter.usedPercent != null);
+    if (measured.length === 0) return null;
+    const exhausted = measured.find((meter) => meter.usedPercent >= 100);
+    if (exhausted != null) return { meter: exhausted, pace: meterPace(exhausted, now) };
+    const paced = measured
+        .map((meter) => ({ meter, pace: meterPace(meter, now) }))
+        .filter((entry) => entry.pace != null);
+    if (paced.length > 0) {
+        return paced.reduce((worst, entry) => (entry.pace.delta < worst.pace.delta ? entry : worst));
+    }
+    const tightest = measured.reduce((worst, meter) => (meter.usedPercent > worst.usedPercent ? meter : worst));
+    return { meter: tightest, pace: null };
 }
 
 function remainingLevel(leftPercent) {
@@ -114,11 +113,12 @@ function remainingLevel(leftPercent) {
     return "normal";
 }
 
-module.exports = {
-    parseList,
-    tightestMeter,
-    everyAccountFailed,
-    shortName,
-    accountForModelProvider,
-    remainingLevel,
-};
+function shortName(account) {
+    return SHORT_NAMES[account.provider] || account.name;
+}
+
+function providerLogo(account) {
+    return PROVIDER_LOGOS[account.provider] || null;
+}
+
+module.exports = { parseList, meterPace, bindingMeter, remainingLevel, shortName, providerLogo };
