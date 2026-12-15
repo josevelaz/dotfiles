@@ -378,6 +378,7 @@ titleRegex = "^Picture in Picture$"
 assignToWorkspace = "1"
 bundleId = "com.anysphere.sand"
 id = "DA3C0A09-27F6-4CF6-B486-47D3F5B2E9CF"
+initialContainerPrimarySpan = 0.3333333333333333
 
 [[appRules]]
 assignToWorkspace = "1"
