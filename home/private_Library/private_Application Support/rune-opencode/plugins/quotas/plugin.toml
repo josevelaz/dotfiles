@@ -1,0 +1,6 @@
+id = "quotas"
+name = "Quotas"
+version = "1.0.0"
+contract = "1.15"
+description = "AI subscription limits and when they reset, in the titlebar and a side panel"
+entry = "init.js"

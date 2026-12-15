@@ -64,8 +64,9 @@ async function json(url: string, init: RequestInit, ms = 15_000): Promise<unknow
   const response = await fetch(url, { ...init, signal: timeout(ms) })
   const body = await response.text()
   if (!response.ok) {
-    const reason = response.status === 401 || response.status === 403 ? "sign-in expired or rejected" : `HTTP ${response.status}`
-    throw new Error(`${reason}${body ? `: ${body.slice(0, 160)}` : ""}`)
+    if (response.status === 401 || response.status === 403) throw new Error("Sign-in expired or rejected")
+    if (response.status === 429) throw new Error("Rate limited; try again shortly")
+    throw new Error(response.status >= 500 ? `Service unavailable (HTTP ${response.status})` : `Request failed (HTTP ${response.status})`)
   }
   return body ? JSON.parse(body) : {}
 }
