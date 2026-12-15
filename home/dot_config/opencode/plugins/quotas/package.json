@@ -1,0 +1,20 @@
+{
+  "name": "local-quotas",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./rpc": "./rpc.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit --strict --skipLibCheck --target ES2022 --module ESNext --moduleResolution bundler --allowImportingTsExtensions --lib ES2022,DOM --types node index.ts rpc.ts providers.ts"
+  },
+  "dependencies": {
+    "@opencode/plugin": "2.5.1"
+  },
+  "devDependencies": {
+    "@types/node": "20.19.11",
+    "typescript": "5.8.2"
+  }
+}
