@@ -2,18 +2,26 @@
 
 An OpenCode V2 server plugin that registers a `classify` tool for Code Mode.
 
-The tool sends text, JSON, or images to a decision model. You pass a list of questions and get typed answers back in one call. The model evaluates every question in parallel.
+The tool sends text, JSON, images, PDFs, audio, or video to a decision model. You pass a list of questions and get typed answers back in one call. The model evaluates every question in parallel.
 
-## Routing
+## Model
 
-Every call goes to `opencode-go/jev-1.14` and counts toward OpenCode Go usage. Provide `input`, at least one image, or both.
+Every call goes to `opencode-go/gemini-decision-2` and counts toward OpenCode Go usage. Provide `input`, at least one file, or both. A call takes up to 1000 questions.
 
-### Images
+### Files
 
-`images` is an optional array. Each entry carries:
+`files` is an optional array. Each entry carries:
 
-- `mime`: `"image/png"` or `"image/jpeg"`. Each side must be 280 to 1568 pixels.
+- `mime`: one of the types below.
 - `data`: standard padded base64, with no `data:` URL prefix.
+- `name`: an optional file name.
+
+Supported types:
+
+- Images: `image/png`, `image/jpeg`, `image/webp`, `image/heic`, `image/heif`.
+- Documents: `application/pdf`.
+- Audio: `audio/wav`, `audio/mp3`, `audio/mpeg`, `audio/aiff`, `audio/aac`, `audio/ogg`, `audio/flac`.
+- Video: `video/mp4`, `video/mpeg`, `video/mov`, `video/quicktime`, `video/avi`, `video/x-flv`, `video/mpg`, `video/webm`, `video/wmv`, `video/3gpp`.
 
 ## Questions
 
@@ -29,7 +37,7 @@ Each question needs a unique `name` and non-empty `instructions`. If the model c
 
 The tool returns:
 
-- `model`: the model that answered, `opencode-go/jev-1.14`.
+- `model`: the model that answered, `opencode-go/gemini-decision-2`.
 - `answers`: an ordered array of typed answers.
 - `results`: the same answers keyed by question name.
 
@@ -60,16 +68,16 @@ const result = await tools.classify({
 })
 ```
 
-### Image example
+### File example
 
-Use images when the answer depends on what's visible. Replace the sample path with a PNG on your machine.
+Use files when the answer depends on what's visible or audible. Replace the sample path with a PNG on your machine.
 
 ```ts
 const image = Bun.file("/absolute/path/to/chart.png")
 const data = Buffer.from(await image.arrayBuffer()).toString("base64")
 
 const result = await tools.classify({
-  images: [{ mime: "image/png", data }],
+  files: [{ mime: "image/png", data }],
   questions: [
     {
       type: "predicate",

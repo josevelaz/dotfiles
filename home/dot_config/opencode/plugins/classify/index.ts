@@ -1,11 +1,37 @@
 import { Plugin } from "@opencode/plugin"
 
-const MODEL = { providerID: "opencode-go", id: "jev-1.14" } as const
-const IMAGE_MIMES = ["image/png", "image/jpeg"] as const
+const MODEL = { providerID: "opencode-go", id: "gemini-decision-2" } as const
+const MAX_QUESTIONS = 1000
+const FILE_MIMES = [
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+  "image/heic",
+  "image/heif",
+  "application/pdf",
+  "audio/wav",
+  "audio/mp3",
+  "audio/mpeg",
+  "audio/aiff",
+  "audio/aac",
+  "audio/ogg",
+  "audio/flac",
+  "video/mp4",
+  "video/mpeg",
+  "video/mov",
+  "video/quicktime",
+  "video/avi",
+  "video/x-flv",
+  "video/mpg",
+  "video/webm",
+  "video/wmv",
+  "video/3gpp",
+] as const
 const BASE64_PATTERN = "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$"
 const BASE64 = new RegExp(BASE64_PATTERN)
 
-type ImagePart = { type: "file"; mime: (typeof IMAGE_MIMES)[number]; data: string }
+type FileMime = (typeof FILE_MIMES)[number]
+type FilePart = { type: "file"; mime: FileMime; data: string; name?: string }
 
 type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue }
 
@@ -151,7 +177,7 @@ const inputSchema: Record<string, unknown> = {
   required: ["questions"],
   properties: {
     input: {
-      description: "Text or JSON evidence. Required unless images are provided.",
+      description: "Text or JSON evidence. Required unless files are provided.",
       anyOf: [
         { type: "string" },
         { type: "number" },
@@ -160,22 +186,24 @@ const inputSchema: Record<string, unknown> = {
         { type: "array" },
       ],
     },
-    images: {
+    files: {
       type: "array",
-      description: "PNG or JPEG evidence. Each side must be 280 to 1568 pixels.",
+      description: "Image, PDF, audio, or video evidence, inline as base64.",
       items: {
         type: "object",
         additionalProperties: false,
         required: ["mime", "data"],
         properties: {
-          mime: { enum: IMAGE_MIMES },
+          mime: { enum: FILE_MIMES },
           data: { type: "string", minLength: 1, pattern: BASE64_PATTERN, description: "Standard padded base64 without a data URL prefix." },
+          name: { type: "string", description: "Optional file name." },
         },
       },
     },
     questions: {
       type: "array",
       minItems: 1,
+      maxItems: MAX_QUESTIONS,
       items: {
         oneOf: [
           {
@@ -293,19 +321,21 @@ function normalizeInput(value: unknown): { type: "text"; text: string } | { type
   return { type: "json", value: value as JsonValue }
 }
 
-function normalizeImages(value: unknown): ImagePart[] {
+function normalizeFiles(value: unknown): FilePart[] {
   if (value === undefined) return []
-  if (!Array.isArray(value)) throw new Error("images must be an array")
-  return value.map((image, index) => {
-    const label = `images[${index}]`
-    const { mime, data } = asObject(image, label)
-    if (mime !== "image/png" && mime !== "image/jpeg") {
-      throw new Error(`${label}.mime must be image/png or image/jpeg`)
+  if (!Array.isArray(value)) throw new Error("files must be an array")
+  return value.map((file, index) => {
+    const label = `files[${index}]`
+    const { mime, data, name } = asObject(file, label)
+    if (typeof mime !== "string" || !(FILE_MIMES as readonly string[]).includes(mime)) {
+      throw new Error(`${label}.mime must be one of ${FILE_MIMES.join(", ")}`)
     }
     if (typeof data !== "string" || !data || !BASE64.test(data)) {
       throw new Error(`${label}.data must be standard padded base64 without a data URL prefix`)
     }
-    return { type: "file", mime, data }
+    if (name !== undefined && typeof name !== "string") throw new Error(`${label}.name must be a string`)
+    const part: FilePart = { type: "file", mime: mime as FileMime, data }
+    return name === undefined ? part : { ...part, name }
   })
 }
 
@@ -396,6 +426,7 @@ function normalizeQuestions(value: unknown): NormalizedQuestion[] {
   if (!Array.isArray(value) || value.length === 0) {
     throw new Error("questions must be a non-empty array")
   }
+  if (value.length > MAX_QUESTIONS) throw new Error(`questions must have at most ${MAX_QUESTIONS} items`)
   const questions = value.map((question, index) => normalizeQuestion(question, index))
   const names = new Set<string>()
   for (const question of questions) {
@@ -448,21 +479,20 @@ export default Plugin.define({
       editor.add({
         name: "classify",
         description:
-          "Triage, screen, or audit evidence inside execute and return only verdicts or matches. Text, JSON, and PNG or JPEG images use Jev 1.14 and count toward OpenCode Go usage. Use one named question per item, positive predicates for yes/no, choice for mutually exclusive labels, and score for an ordered rubric. Dedupe logs in JS first.",
+          "Triage, screen, or audit evidence inside execute and return only verdicts or matches. Uses Gemini Decision 2 through OpenCode Go on text, JSON, images, PDFs, audio, and video, with up to 1000 questions per call; it counts toward OpenCode Go usage. Use one named question per item, positive predicates for yes/no, choice for mutually exclusive labels, and score for an ordered rubric. Dedupe logs in JS first.",
         options: { codemode: { pinned: true } },
         input: inputSchema,
         output: outputSchema,
         async execute(raw, context) {
           const args = asObject(raw, "classify input")
-          const images = normalizeImages(args.images)
-          const input = "input" in args ? [normalizeInput(args.input), ...images] : images
-          if (input.length === 0) throw new Error("Provide input or at least one image")
+          const files = normalizeFiles(args.files)
+          const input = "input" in args ? [normalizeInput(args.input), ...files] : files
+          if (input.length === 0) throw new Error("Provide input or at least one file")
           const questions = normalizeQuestions(args.questions)
-          const model = MODEL
 
           const response = await ctx.experimental.generate.decisions(
             {
-              model,
+              model: MODEL,
               input,
               questions,
             },
@@ -471,7 +501,7 @@ export default Plugin.define({
 
           const answers = response.answers.map(toAnswer)
           const output = {
-            model: `${model.providerID}/${model.id}`,
+            model: `${MODEL.providerID}/${MODEL.id}`,
             answers,
             results: Object.fromEntries(answers.map((answer) => [answer.name, answer])),
           }
