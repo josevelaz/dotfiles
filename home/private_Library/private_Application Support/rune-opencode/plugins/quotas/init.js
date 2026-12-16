@@ -8,6 +8,7 @@ const PANEL_ID = "main";
 const REFRESH_SECONDS = 300;
 const CLOCK_SECONDS = 60;
 const REQUEST_TIMEOUT_SECONDS = 60;
+const RETRY_SECONDS = [5, 15, 30, 60];
 
 module.exports = plugin.defineWindow((ctx) => {
     const Server = ctx.GetService("Server");
@@ -45,6 +46,7 @@ module.exports = plugin.defineWindow((ctx) => {
         state.failed = list == null;
         state.loading = false;
         changed.Fire();
+        return list != null;
     }
 
     function refresh(force) {
@@ -126,10 +128,16 @@ module.exports = plugin.defineWindow((ctx) => {
         },
     });
 
+    Server.Connected.Connect((connected) => {
+        if (connected && (state.failed || isStale())) refresh(false);
+    });
+
     task.spawn(async () => {
+        let failures = 0;
         while (!task.signal.aborted) {
-            await refresh(false);
-            await task.wait(REFRESH_SECONDS);
+            const ok = await refresh(false);
+            failures = ok ? 0 : failures + 1;
+            await task.wait(ok ? REFRESH_SECONDS : RETRY_SECONDS[Math.min(failures, RETRY_SECONDS.length) - 1]);
         }
     });
 
