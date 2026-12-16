@@ -3,6 +3,7 @@ const SHORT_NAMES = {
     openai: "ChatGPT",
     "google-ai-plan": "Google",
     xai: "Grok",
+    "opencode-go": "Go",
 };
 
 const PROVIDER_LOGOS = {
@@ -10,7 +11,17 @@ const PROVIDER_LOGOS = {
     openai: "logo-openai",
     "google-ai-plan": "logo-googlegemini",
     xai: "logo-x",
+    "opencode-go": "logo-opencode",
 };
+
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
+
+const GO_WINDOWS = [
+    { key: "rolling", label: "Session (5h)", windowMs: () => 5 * HOUR_MS },
+    { key: "weekly", label: "Weekly", windowMs: () => 7 * DAY_MS },
+    { key: "monthly", label: "Monthly", windowMs: monthWindowMs },
+];
 
 const LOW_LEFT_PERCENT = 25;
 const CRITICAL_LEFT_PERCENT = 10;
@@ -24,6 +35,12 @@ function readText(value) {
 
 function readNumber(value) {
     return typeof value === "number" && isFinite(value) ? value : null;
+}
+
+function monthWindowMs(resetsAt) {
+    const start = new Date(resetsAt);
+    start.setUTCMonth(start.getUTCMonth() - 1);
+    return resetsAt - start.getTime();
 }
 
 function parseMeter(raw) {
@@ -76,6 +93,7 @@ function parseAccount(raw) {
         facts: parseEach(raw.facts, parseFact),
         shares: parseEach(raw.shares, parseShare),
         error: readText(raw.error),
+        consoleUrl: "",
     };
 }
 
@@ -85,6 +103,48 @@ function parseList(json) {
     return {
         accounts: parseEach(output.accounts, parseAccount),
         fetchedAt: readNumber(output.fetchedAt),
+    };
+}
+
+function parseGoMeter(raw, window) {
+    if (!raw || typeof raw !== "object") return null;
+    const limited = raw.limited === true;
+    const percent = readNumber(raw.percent);
+    if (percent == null && !limited) return null;
+    const resetsAt = readNumber(raw.resetsAt);
+    return {
+        label: window.label,
+        usedPercent: limited ? 100 : Math.min(100, Math.max(0, percent)),
+        resetsAt,
+        windowMs: resetsAt != null ? window.windowMs(resetsAt) : null,
+        detail: "",
+    };
+}
+
+function parseGoLimits(json) {
+    if (!json || typeof json !== "object") return null;
+    const data = "data" in json ? json.data : json;
+    if (!data || typeof data !== "object") return null;
+    const go = data.go;
+    if (!go || typeof go !== "object") return null;
+    const meters = [];
+    for (const window of GO_WINDOWS) {
+        const meter = parseGoMeter(go[window.key], window);
+        if (meter != null) meters.push(meter);
+    }
+    if (meters.length === 0) return null;
+    const workspace = data.workspace && typeof data.workspace === "object" ? data.workspace : {};
+    return {
+        id: "opencode-go",
+        provider: "opencode-go",
+        name: "OpenCode Go",
+        account: readText(workspace.name),
+        plan: "Go",
+        meters,
+        facts: [],
+        shares: [],
+        error: "",
+        consoleUrl: readText(workspace.usageURL),
     };
 }
 
@@ -129,4 +189,4 @@ function providerLogo(account) {
     return PROVIDER_LOGOS[account.provider] || null;
 }
 
-module.exports = { parseList, meterPace, bindingMeter, remainingLevel, shortName, providerLogo };
+module.exports = { parseList, parseGoLimits, meterPace, bindingMeter, remainingLevel, shortName, providerLogo };

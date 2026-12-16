@@ -8,7 +8,22 @@ const PANEL_ID = "main";
 const REFRESH_SECONDS = 300;
 const CLOCK_SECONDS = 60;
 const REQUEST_TIMEOUT_SECONDS = 60;
+const GO_TIMEOUT_SECONDS = 20;
+const GO_LIMITS_PATH = "/api/experimental/usage/limits";
 const RETRY_SECONDS = [5, 15, 30, 60];
+const MAX_DIRECTORIES = 5;
+
+function thrownText(error) {
+    return error instanceof Error ? error.message : String(error);
+}
+
+function responseText(response) {
+    const body = response.json && typeof response.json === "object" ? response.json : null;
+    const message = body != null && typeof body.message === "string" ? body.message : "";
+    const detail = message !== "" ? message : response.error ?? "";
+    if (response.status === 0) return detail !== "" ? detail : "The server didn't answer";
+    return detail !== "" ? `HTTP ${response.status}: ${detail}` : `HTTP ${response.status}`;
+}
 
 module.exports = plugin.defineWindow((ctx) => {
     const Server = ctx.GetService("Server");
@@ -21,33 +36,34 @@ module.exports = plugin.defineWindow((ctx) => {
     const instance = System.RandomId();
     const changed = ctx.CreateSignal();
     const clock = ctx.CreateSignal();
-    const state = { accounts: [], fetchedAt: null, loaded: false, loading: false, failed: false };
+    const state = { accounts: [], fetchedAt: null, loaded: false, loading: false, failed: false, error: "" };
     let inFlight = null;
-    let lastDirectory;
+    let listAccounts = [];
+    let goAccount = null;
+    let listDirectory;
+    let goDirectory;
 
-    function candidateDirectories() {
+    function candidateDirectories(preferred) {
         const local = (session) => session != null && session.serverId === "local" && session.directory;
         const routed = Sessions.Routed();
         const recent = Sessions.List({ server: "local" })
             .filter(local)
             .sort((a, b) => (b.updated ?? 0) - (a.updated ?? 0));
-        const ordered = [lastDirectory, local(routed) ? routed.directory : undefined]
+        const ordered = [preferred, local(routed) ? routed.directory : undefined]
             .concat(Sessions.Open().filter(local).map((session) => session.directory))
             .concat(recent.map((session) => session.directory));
         const unique = [];
         for (const directory of ordered) {
             if (directory && !unique.includes(directory)) unique.push(directory);
-            if (unique.length === 5) break;
+            if (unique.length === MAX_DIRECTORIES) break;
         }
         unique.push(undefined);
         return unique;
     }
 
-    async function fetchQuotas(force) {
-        state.loading = true;
-        changed.Fire();
-        let list = null;
-        for (const directory of candidateDirectories()) {
+    async function fetchList(force) {
+        let error = "";
+        for (const directory of candidateDirectories(listDirectory)) {
             try {
                 const response = await Server.RpcAsync(
                     "quotas",
@@ -55,24 +71,62 @@ module.exports = plugin.defineWindow((ctx) => {
                     { force },
                     { server: "local", timeout: REQUEST_TIMEOUT_SECONDS, directory }
                 );
-                list = response.ok ? quotas.parseList(response.json) : null;
-            } catch {
-                list = null;
-            }
-            if (list != null) {
-                lastDirectory = directory;
-                break;
+                const list = response.ok ? quotas.parseList(response.json) : null;
+                if (list != null) {
+                    listDirectory = directory;
+                    return { list, error: "" };
+                }
+                if (error === "") error = response.ok ? "The quotas service sent an unexpected answer" : responseText(response);
+            } catch (thrown) {
+                if (error === "") error = thrownText(thrown);
             }
         }
-        if (list != null) {
-            state.accounts = list.accounts;
-            state.fetchedAt = list.fetchedAt ?? System.Now();
-            state.loaded = true;
+        return { list: null, error };
+    }
+
+    async function fetchGo() {
+        let error = "";
+        for (const directory of candidateDirectories(goDirectory)) {
+            try {
+                const response = await Server.RequestAsync("GET", GO_LIMITS_PATH, undefined, {
+                    server: "local",
+                    timeout: GO_TIMEOUT_SECONDS,
+                    directory,
+                });
+                if (response.ok) {
+                    goDirectory = directory;
+                    return { ok: true, account: quotas.parseGoLimits(response.json), error: "" };
+                }
+                if (error === "") error = responseText(response);
+            } catch (thrown) {
+                if (error === "") error = thrownText(thrown);
+            }
         }
-        state.failed = list == null;
+        return { ok: false, account: null, error };
+    }
+
+    async function fetchQuotas(force) {
+        state.loading = true;
+        changed.Fire();
+        const [listResult, goResult] = await Promise.all([fetchList(force), fetchGo()]);
+        if (listResult.list != null) {
+            listAccounts = listResult.list.accounts;
+            state.fetchedAt = listResult.list.fetchedAt ?? System.Now();
+        }
+        if (goResult.ok) goAccount = goResult.account;
+        else if (goAccount != null) goAccount = { ...goAccount, error: goResult.error };
+        state.accounts = goAccount != null ? listAccounts.concat([goAccount]) : listAccounts;
+        state.loaded = state.loaded || listResult.list != null || goAccount != null;
+        state.failed = listResult.list == null;
+        state.error = listResult.error;
         state.loading = false;
         changed.Fire();
-        return list != null;
+        return listResult.list != null;
+    }
+
+    function openConsole() {
+        const url = goAccount != null ? goAccount.consoleUrl : "";
+        if (url !== "") System.OpenExternal(url);
     }
 
     function refresh(force) {
@@ -111,7 +165,7 @@ module.exports = plugin.defineWindow((ctx) => {
         id: "toggle",
         title: "Quotas: Toggle panel",
         description: "Plan limits and when they reset",
-        keywords: "quota quotas usage limits subscription plan pace claude chatgpt codex gemini grok",
+        keywords: "quota quotas usage limits subscription plan pace claude chatgpt codex gemini grok opencode go",
         slash: { name: "quotas" },
         run: togglePanel,
     });
@@ -142,14 +196,12 @@ module.exports = plugin.defineWindow((ctx) => {
         render: (panelView) => {
             const { now, minute } = minuteNow();
             return panelView.Memo("quotas-panel", surfaceVersion(minute, clock.Version()), () =>
-                view.panel(
-                    I18n,
-                    state,
-                    now,
-                    panelView.Handler(() => {
+                view.panel(I18n, state, now, {
+                    refresh: panelView.Handler(() => {
                         refresh(true);
-                    })
-                )
+                    }),
+                    openConsole: panelView.Handler(openConsole),
+                })
             );
         },
     });

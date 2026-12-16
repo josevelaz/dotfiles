@@ -116,9 +116,24 @@ function errorRow(message) {
     ]);
 }
 
-function identityRow(account) {
-    const heading = [ui.text(account.name, { size: 13, weight: "semibold", color: "text-strong", noWrap: true })];
+function consoleButton(onOpen) {
+    return ui.button({
+        key: "console",
+        text: "Console",
+        icon: "arrow-up-right",
+        variant: "ghost",
+        size: "small",
+        label: "Open the OpenCode Console",
+        onPress: onOpen,
+    });
+}
+
+function identityRow(account, actions) {
+    const heading = [
+        ui.text(account.name, { size: 13, weight: "semibold", color: "text-strong", noWrap: true, shrink: true, minW: 0, truncate: true }),
+    ];
     if (account.plan !== "") heading.push(ui.badge({ text: account.plan }));
+    if (account.consoleUrl !== "") heading.push(ui.box({ grow: 1 }), consoleButton(actions.openConsole));
     return ui.col({ key: "identity", w: "full", gap: 2 }, [
         ui.row({ w: "full", gap: 6, align: "center" }, heading),
         account.account !== ""
@@ -127,8 +142,8 @@ function identityRow(account) {
     ]);
 }
 
-function accountCard(I18n, account, now) {
-    const children = [identityRow(account)];
+function accountCard(I18n, account, now, actions) {
+    const children = [identityRow(account, actions)];
     account.meters.forEach((meter, index) => {
         children.push(meterRow(I18n, meter, now, index));
     });
@@ -161,7 +176,9 @@ function accountCard(I18n, account, now) {
 function headerStatus(I18n, state, now) {
     if (state.loading) return { text: "Refreshing…", failed: false };
     const updated = state.fetchedAt != null ? format.updatedText(I18n, state.fetchedAt, now) : "";
-    if (state.failed && state.loaded) return { text: `Couldn't refresh · ${updated}`, failed: true };
+    if (state.failed && state.loaded) {
+        return { text: updated !== "" ? `Couldn't refresh · ${updated}` : "Couldn't refresh", failed: true };
+    }
     return { text: updated, failed: false };
 }
 
@@ -194,18 +211,31 @@ function centered(key, children) {
     return ui.col({ key, w: "full", minH: 160, gap: 12, center: true }, children);
 }
 
-function body(I18n, state, now, onRefresh) {
+function body(I18n, state, now, actions) {
     if (!state.loaded) {
         if (state.failed && !state.loading) {
             return [
                 centered("failed", [
-                    ui.text("Couldn't load quotas.", { size: 13, color: "text-weak" }),
+                    ui.col({ w: "full", gap: 4, align: "center" }, [
+                        ui.text("Couldn't load quotas.", { size: 13, color: "text-weak" }),
+                        state.error !== ""
+                            ? ui.text(state.error, {
+                                  size: 11,
+                                  color: "text-weaker",
+                                  textAlign: "center",
+                                  wrap: true,
+                                  maxLines: 2,
+                                  maxW: 280,
+                                  selectable: true,
+                              })
+                            : null,
+                    ]),
                     ui.button({
                         key: "quotas-retry",
                         text: "Try again",
                         variant: "neutral",
                         size: "small",
-                        onPress: onRefresh,
+                        onPress: actions.refresh,
                     }),
                 ]),
             ];
@@ -215,13 +245,13 @@ function body(I18n, state, now, onRefresh) {
     if (state.accounts.length === 0) {
         return [centered("empty", [ui.text("No subscriptions connected.", { size: 13, color: "text-weak" })])];
     }
-    return state.accounts.map((account) => accountCard(I18n, account, now));
+    return state.accounts.map((account) => accountCard(I18n, account, now, actions));
 }
 
-function panel(I18n, state, now, onRefresh) {
+function panel(I18n, state, now, actions) {
     return ui.col(
         { key: "quotas-panel", w: "full", h: "full", fill: "bg-base", scrollY: true, px: 12, pt: 8, pb: 12, gap: 8 },
-        [header(I18n, state, now, onRefresh), ...body(I18n, state, now, onRefresh)]
+        [header(I18n, state, now, actions.refresh), ...body(I18n, state, now, actions)]
     );
 }
 

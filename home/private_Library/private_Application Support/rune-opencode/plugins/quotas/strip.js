@@ -68,6 +68,7 @@ function segmentSummary(I18n, account, meter, pace, left, now) {
     const parts = [account.name, meter.label, `${format.percent(left)} left`];
     if (pace != null && left > 0) parts.push(format.pacePhrase(pace));
     if (meter.resetsAt != null) parts.push(format.resetPhrase(I18n, meter.resetsAt, now));
+    if (account.error !== "") parts.push(account.error);
     return parts.join(" · ");
 }
 
@@ -89,6 +90,7 @@ function accountSegment(I18n, account, now, layout, onOpen) {
         bar.paceBar({ left, level: quotas.remainingLevel(left), pace, width: layout.barWidth, height: BAR_HEIGHT }),
     ];
     if (layout.showText) children.push(trailingText(I18n, meter, pace, left, now));
+    if (account.error !== "") children.push(ui.icon("warning", { size: 11, tone: "warning" }));
     return segmentFrame(
         `segment-${account.id}`,
         segmentSummary(I18n, account, meter, pace, left, now),
@@ -121,7 +123,7 @@ function stripRow(children) {
 function strip(I18n, state, now, layout, onOpen) {
     if (!state.loaded) {
         return stripRow([
-            segmentFrame("segment-unavailable", "Couldn't load quotas", onOpen, [
+            segmentFrame("segment-unavailable", state.error !== "" ? `Couldn't load quotas: ${state.error}` : "Couldn't load quotas", onOpen, [
                 ui.text("Quotas unavailable", { ...TEXT, color: "text-weak" }),
                 ui.icon("warning", { size: 11, tone: "warning" }),
             ]),
