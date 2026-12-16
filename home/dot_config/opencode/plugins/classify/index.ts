@@ -1,7 +1,6 @@
 import { Plugin } from "@opencode/plugin"
 
-const TEXT_MODEL = { providerID: "opencode", id: "jev-1.13-free" } as const
-const IMAGE_MODEL = { providerID: "opencode-go", id: "jev-1.14" } as const
+const MODEL = { providerID: "opencode-go", id: "jev-1.14" } as const
 const IMAGE_MIMES = ["image/png", "image/jpeg"] as const
 const BASE64_PATTERN = "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$"
 const BASE64 = new RegExp(BASE64_PATTERN)
@@ -267,7 +266,7 @@ const outputSchema: Record<string, unknown> = {
   properties: {
     model: {
       type: "string",
-      enum: [`${TEXT_MODEL.providerID}/${TEXT_MODEL.id}`, `${IMAGE_MODEL.providerID}/${IMAGE_MODEL.id}`],
+      enum: [`${MODEL.providerID}/${MODEL.id}`],
     },
     answers: { type: "array", items: answerSchema },
     results: { type: "object", additionalProperties: answerSchema },
@@ -449,7 +448,7 @@ export default Plugin.define({
       editor.add({
         name: "classify",
         description:
-          "Triage, screen, or audit evidence inside execute and return only verdicts or matches. Text and JSON use free Jev 1.13; PNG or JPEG images use Jev 1.14 and count toward OpenCode Go usage. Use one named question per item, positive predicates for yes/no, choice for mutually exclusive labels, and score for an ordered rubric. Dedupe logs in JS first.",
+          "Triage, screen, or audit evidence inside execute and return only verdicts or matches. Text, JSON, and PNG or JPEG images use Jev 1.14 and count toward OpenCode Go usage. Use one named question per item, positive predicates for yes/no, choice for mutually exclusive labels, and score for an ordered rubric. Dedupe logs in JS first.",
         options: { codemode: { pinned: true } },
         input: inputSchema,
         output: outputSchema,
@@ -459,7 +458,7 @@ export default Plugin.define({
           const input = "input" in args ? [normalizeInput(args.input), ...images] : images
           if (input.length === 0) throw new Error("Provide input or at least one image")
           const questions = normalizeQuestions(args.questions)
-          const model = images.length > 0 ? IMAGE_MODEL : TEXT_MODEL
+          const model = MODEL
 
           const response = await ctx.experimental.generate.decisions(
             {

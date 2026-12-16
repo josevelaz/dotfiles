@@ -6,9 +6,7 @@ The tool sends text, JSON, or images to a decision model. You pass a list of que
 
 ## Routing
 
-Text and JSON alone go to `opencode/jev-1.13-free`, which costs nothing.
-
-Image-only and mixed calls go to `opencode-go/jev-1.14` and count toward OpenCode Go usage. Provide `input`, at least one image, or both.
+Every call goes to `opencode-go/jev-1.14` and counts toward OpenCode Go usage. Provide `input`, at least one image, or both.
 
 ### Images
 
@@ -31,7 +29,7 @@ Each question needs a unique `name` and non-empty `instructions`. If the model c
 
 The tool returns:
 
-- `model`: the model that answered, `opencode/jev-1.13-free` or `opencode-go/jev-1.14`.
+- `model`: the model that answered, `opencode-go/jev-1.14`.
 - `answers`: an ordered array of typed answers.
 - `results`: the same answers keyed by question name.
 
