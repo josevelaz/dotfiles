@@ -350,7 +350,9 @@ export async function grok(): Promise<Account | undefined> {
       ? config.creditUsagePercent
       : Number(record(config.onDemandCap).val) > 0
         ? (Number(record(config.onDemandUsed).val) / Number(record(config.onDemandCap).val)) * 100
-        : null
+        : time(record(config.currentPeriod).end) !== null || time(config.billingPeriodEnd) !== null
+          ? 0
+          : null
   const periodEnd = time(record(config.currentPeriod).end)
   const end = periodEnd ?? time(config.billingPeriodEnd)
   const start = periodEnd !== null ? time(record(config.currentPeriod).start) : time(config.billingPeriodStart)

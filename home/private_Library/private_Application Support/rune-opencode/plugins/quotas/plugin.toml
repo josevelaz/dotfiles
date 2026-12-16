@@ -4,3 +4,4 @@ version = "1.0.0"
 contract = "1.15"
 description = "AI subscription limits and when they reset"
 entry = "init.js"
+capabilities = ["server-write"]
