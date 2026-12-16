@@ -9,8 +9,8 @@ disable-model-invocation: true
 Three layers of delegation keep this session **quiet**:
 
 1. **Main session** (this one): talks with the human, frames the job, answers escalations, checks the result.
-2. **Orchestrator**: a subagent of this session on the `orchestrator` agent (Opus 5.5, high). It plans, runs the swarm, reviews and lands the work.
-3. **Implementers**: subagents of the orchestrator on the `implementer` agent (GPT-6.3 Astra, low), one per slice, each in its own git worktree and branch.
+2. **Orchestrator**: a subagent of this session on the `orchestrator` agent. It plans, runs the swarm, reviews and lands the work.
+3. **Implementers**: subagents of the orchestrator on the `general` agent, one per slice, each in its own git worktree and branch.
 
 This needs `experimental.subagent_depth` of at least 2 in the OpenCode config; at the default of 1 the orchestrator cannot spawn workers. Implementers sit at the last level and cannot spawn subagents of their own.
 
