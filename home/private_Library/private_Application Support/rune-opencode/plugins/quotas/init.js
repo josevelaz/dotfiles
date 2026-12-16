@@ -16,27 +16,53 @@ module.exports = plugin.defineWindow((ctx) => {
     const System = ctx.GetService("System");
     const I18n = ctx.GetService("I18n");
     const Theme = ctx.GetService("Theme");
+    const Sessions = ctx.GetService("Sessions");
 
     const instance = System.RandomId();
     const changed = ctx.CreateSignal();
     const clock = ctx.CreateSignal();
     const state = { accounts: [], fetchedAt: null, loaded: false, loading: false, failed: false };
     let inFlight = null;
+    let lastDirectory;
+
+    function candidateDirectories() {
+        const local = (session) => session != null && session.serverId === "local" && session.directory;
+        const routed = Sessions.Routed();
+        const recent = Sessions.List({ server: "local" })
+            .filter(local)
+            .sort((a, b) => (b.updated ?? 0) - (a.updated ?? 0));
+        const ordered = [lastDirectory, local(routed) ? routed.directory : undefined]
+            .concat(Sessions.Open().filter(local).map((session) => session.directory))
+            .concat(recent.map((session) => session.directory));
+        const unique = [];
+        for (const directory of ordered) {
+            if (directory && !unique.includes(directory)) unique.push(directory);
+            if (unique.length === 5) break;
+        }
+        unique.push(undefined);
+        return unique;
+    }
 
     async function fetchQuotas(force) {
         state.loading = true;
         changed.Fire();
         let list = null;
-        try {
-            const response = await Server.RpcAsync(
-                "quotas",
-                "list",
-                { force },
-                { server: "local", timeout: REQUEST_TIMEOUT_SECONDS }
-            );
-            list = response.ok ? quotas.parseList(response.json) : null;
-        } catch {
-            list = null;
+        for (const directory of candidateDirectories()) {
+            try {
+                const response = await Server.RpcAsync(
+                    "quotas",
+                    "list",
+                    { force },
+                    { server: "local", timeout: REQUEST_TIMEOUT_SECONDS, directory }
+                );
+                list = response.ok ? quotas.parseList(response.json) : null;
+            } catch {
+                list = null;
+            }
+            if (list != null) {
+                lastDirectory = directory;
+                break;
+            }
         }
         if (list != null) {
             state.accounts = list.accounts;
