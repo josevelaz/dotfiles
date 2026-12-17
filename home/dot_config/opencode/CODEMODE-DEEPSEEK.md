@@ -1,26 +1,17 @@
-# DeepSeek: complete the `execute` script
+# DeepSeek Code Mode
 
-Build one script that goes from inputs to the requested facts or verified result. The model turn after `execute` should be able to answer or make a genuinely new judgment. Before submitting code, examine each `return`: if you'd use that value in another call, move the follow-up into this script.
+**First call: write the whole procedure.** Decide what evidence answers the request, then write one `execute` that loads inputs, follows references, runs checks, and returns that evidence. A directory listing, a manifest, and a command status are local variables. Consume them before returning.
 
-**Find and use files.** Open named inputs directly. For unknown files, list or glob, filter the filenames, and read the matches in the same script. For a reference, use the file contents to compute the next read:
+- For files: open named paths without scouting. Discover unknown paths with `Bun.Glob` or `tools.read`, filter the paths and read them in the same script. Use `Bun.file` for contents. Do not use shell for directory or file inspection.
+- For programs: use `tools.shell`; use the exit code for known branches inside the same script. Run independent tool calls with `Promise.all` or `Promise.allSettled`. Apply a known edit and run its verifier together.
 
-```js
-const index = await Bun.file("index.json").json()
-const selected = await Bun.file(index.paths[index.active]).json()
-return { name: selected.name, port: selected.port }
-```
-
-**Run and react.** Start independent work concurrently, then handle known conditions before returning:
+For example, a task that requires discovering and summarizing files can do both in one call:
 
 ```js
-const [check, config] = await Promise.all([
-  tools.shell({ command: "sh check.sh" }),
-  Bun.file("config.json").json(),
-])
-const result = check.exitCode === 0
-  ? check
-  : await tools.shell({ command: "sh diagnose.sh" })
-return { version: config.version, exitCode: result.exitCode, detail: result.output.trim().slice(-1500) }
+const sources = []
+for await (const path of new Bun.Glob("data/*.json").scan(".")) sources.push(path)
+const documents = await Promise.all(sources.map(path => Bun.file(path).json()))
+return documents.flat().filter(record => record.enabled).map(({ name }) => name).sort()
 ```
 
-Adapt these patterns to the task. Use catalog or Bun file operations for files and shell for programs. Once you know a change, apply it and verify it together. Return compact findings or the evidence for a genuine boundary: judgment, confirmation, or a blocker the script cannot handle.
+If a referenced endpoint or config path is in a file, compute that path and open it before returning. Return compact facts or a concrete decision point. Before sending code, check that it reaches that end state instead of asking the model to finish deterministic work in another call.
