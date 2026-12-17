@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises"
 import { Plugin } from "@opencode/plugin"
 
 const DEFAULT_AGENT = "build"
+const DEEPSEEK_CODEMODE_REMINDER = "DeepSeek Code Mode: plan the completed return value before this call. In this program, open named inputs directly; continue from discovery or a file reference to the requested facts; and perform known edits, fallbacks, and verification before returning. File inspection uses the file APIs rather than shell. Return only final evidence or a genuine blocker."
 
 type ModelRef = { readonly id: string; readonly providerID: string }
 
@@ -10,6 +11,10 @@ type Rule = {
   readonly key: string
   readonly path: URL
   readonly applies: (agent: string, model: ModelRef | undefined) => boolean
+}
+
+function isDeepSeek(model: ModelRef | undefined): boolean {
+  return model?.id.toLowerCase().includes("deepseek") ?? false
 }
 
 const RULES: ReadonlyArray<Rule> = [
@@ -21,7 +26,7 @@ const RULES: ReadonlyArray<Rule> = [
   {
     key: "deepseek-codemode",
     path: new URL("../../CODEMODE-DEEPSEEK.md", import.meta.url),
-    applies: (_agent, model) => model?.id.toLowerCase().includes("deepseek") ?? false,
+    applies: (_agent, model) => isDeepSeek(model),
   },
 ]
 
@@ -57,6 +62,11 @@ export default Plugin.define({
       await sync(event.sessionID, session.agent ?? DEFAULT_AGENT, session.model)
     })
 
-    await ctx.session.hook("context", (event) => sync(event.sessionID, event.agent, event.model))
+    await ctx.session.hook("context", async (event) => {
+      await sync(event.sessionID, event.agent, event.model)
+      if (isDeepSeek(event.model) && event.tools.execute) {
+        event.system.push({ type: "text", text: DEEPSEEK_CODEMODE_REMINDER })
+      }
+    })
   },
 })
