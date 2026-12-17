@@ -6,7 +6,17 @@ The tool sends text, JSON, images, PDFs, audio, or video to a decision model. Yo
 
 ## Model
 
-Every call goes to `opencode-go/gemini-decision-2` and counts toward OpenCode Go usage. Provide `input`, at least one file, or both. A call takes up to 1000 questions.
+Calls go to `opencode-go/gemini-decision-2` and count toward OpenCode Go usage. Provide `input`, at least one file, or both. A call takes up to 1000 questions.
+
+### Fallback
+
+When a model call fails, the tool tries the next model in order:
+
+1. `opencode-go/gemini-decision-2`.
+2. `opencode-go/gemini-decision-1`, which takes the same inputs.
+3. `opencode/jev-1.13-free`, a free model on another provider. It runs only when the call has no files other than PNG or JPEG.
+
+A cancelled call does not fall back. When every model fails or is skipped, the error lists each model's reason.
 
 ### Files
 
@@ -37,7 +47,7 @@ Each question needs a unique `name` and non-empty `instructions`. If the model c
 
 The tool returns:
 
-- `model`: the model that answered, `opencode-go/gemini-decision-2`.
+- `model`: the model that answered: `opencode-go/gemini-decision-2`, `opencode-go/gemini-decision-1`, or `opencode/jev-1.13-free`.
 - `answers`: an ordered array of typed answers.
 - `results`: the same answers keyed by question name.
 

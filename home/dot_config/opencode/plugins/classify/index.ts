@@ -1,6 +1,10 @@
 import { Plugin } from "@opencode/plugin"
 
-const MODEL = { providerID: "opencode-go", id: "gemini-decision-2" } as const
+const MODELS = [
+  { providerID: "opencode-go", id: "gemini-decision-2", mimes: "all" },
+  { providerID: "opencode-go", id: "gemini-decision-1", mimes: "all" },
+  { providerID: "opencode", id: "jev-1.13-free", mimes: ["image/png", "image/jpeg"] },
+] as const
 const MAX_QUESTIONS = 1000
 const FILE_MIMES = [
   "image/png",
@@ -294,7 +298,7 @@ const outputSchema: Record<string, unknown> = {
   properties: {
     model: {
       type: "string",
-      enum: [`${MODEL.providerID}/${MODEL.id}`],
+      enum: MODELS.map((model) => `${model.providerID}/${model.id}`),
     },
     answers: { type: "array", items: answerSchema },
     results: { type: "object", additionalProperties: answerSchema },
@@ -479,7 +483,7 @@ export default Plugin.define({
       editor.add({
         name: "classify",
         description:
-          "Triage, screen, or audit evidence inside execute and return only verdicts or matches. Uses Gemini Decision 2 through OpenCode Go on text, JSON, images, PDFs, audio, and video, with up to 1000 questions per call; it counts toward OpenCode Go usage. Use one named question per item, positive predicates for yes/no, choice for mutually exclusive labels, and score for an ordered rubric. Dedupe logs in JS first.",
+          "Triage, screen, or audit evidence inside execute and return only verdicts or matches. Uses Gemini Decision 2 through OpenCode Go, falling back to Gemini Decision 1, then free Jev 1.13 for text, JSON, PNG and JPEG, on text, JSON, images, PDFs, audio, and video, with up to 1000 questions per call; it counts toward OpenCode Go usage. Use one named question per item, positive predicates for yes/no, choice for mutually exclusive labels, and score for an ordered rubric. Dedupe logs in JS first.",
         options: { codemode: { pinned: true } },
         input: inputSchema,
         output: outputSchema,
@@ -490,18 +494,33 @@ export default Plugin.define({
           if (input.length === 0) throw new Error("Provide input or at least one file")
           const questions = normalizeQuestions(args.questions)
 
-          const response = await ctx.experimental.generate.decisions(
-            {
-              model: MODEL,
-              input,
-              questions,
-            },
-            { signal: context.signal },
-          )
+          const failures: string[] = []
+          for (const { mimes, ...model } of MODELS) {
+            const name = `${model.providerID}/${model.id}`
+            if (mimes !== "all" && !files.every((file) => (mimes as readonly string[]).includes(file.mime))) {
+              failures.push(`${name}: skipped, it reads only text, JSON, ${mimes.join(", ")}`)
+              continue
+            }
+            const response = await ctx.experimental.generate
+              .decisions({ model, input, questions }, { signal: context.signal })
+              .catch((error: unknown) => {
+                if (context.signal.aborted) throw error
+                failures.push(`${name}: ${error instanceof Error ? error.message : String(error)}`)
+                return undefined
+              })
+            if (response) return respond(name, response.answers, questions.length)
+          }
+          throw new Error(`Every decision model failed. ${failures.join(" | ")}`)
+        },
+      })
+    })
+  },
+})
 
-          const answers = response.answers.map(toAnswer)
+function respond(model: string, decisions: readonly DecisionAnswer[], questionCount: number) {
+          const answers = decisions.map(toAnswer)
           const output = {
-            model: `${MODEL.providerID}/${MODEL.id}`,
+            model,
             answers,
             results: Object.fromEntries(answers.map((answer) => [answer.name, answer])),
           }
@@ -509,10 +528,6 @@ export default Plugin.define({
           return {
             output,
             content: JSON.stringify(output),
-            metadata: { model: output.model, questionCount: questions.length },
+            metadata: { model: output.model, questionCount },
           }
-        },
-      })
-    })
-  },
-})
+}
