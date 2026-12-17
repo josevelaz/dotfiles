@@ -1,9 +1,8 @@
 import { Plugin } from "@opencode/plugin"
 
 const MODELS = [
-  { providerID: "opencode-go", id: "gemini-decision-2", mimes: "all" },
-  { providerID: "opencode-go", id: "gemini-decision-1", mimes: "all" },
-  { providerID: "opencode", id: "jev-1.13-free", mimes: ["image/png", "image/jpeg"] },
+  { providerID: "opencode-go", id: "gemini-decision-2", mimes: "all", maxOptions: Infinity },
+  { providerID: "vercel", id: "baseten/bison-1", mimes: ["image/png", "image/jpeg", "image/webp"], maxOptions: 512 },
 ] as const
 const MAX_QUESTIONS = 1000
 const FILE_MIMES = [
@@ -483,7 +482,7 @@ export default Plugin.define({
       editor.add({
         name: "classify",
         description:
-          "Triage, screen, or audit evidence inside execute and return only verdicts or matches. Uses Gemini Decision 2 through OpenCode Go, falling back to Gemini Decision 1, then free Jev 1.13 for text, JSON, PNG and JPEG, on text, JSON, images, PDFs, audio, and video, with up to 1000 questions per call; it counts toward OpenCode Go usage. Use one named question per item, positive predicates for yes/no, choice for mutually exclusive labels, and score for an ordered rubric. Dedupe logs in JS first.",
+          "Triage, screen, or audit evidence inside execute and return only verdicts or matches. Uses Gemini Decision 2 through OpenCode Go, falling back to Baseten Bison-1 through Vercel AI Gateway for text, JSON, PNG, JPEG and WebP with at most 512 answer options (a predicate counts as two), on text, JSON, images, PDFs, audio, and video, with up to 1000 questions per call; it counts toward OpenCode Go usage. Use one named question per item, positive predicates for yes/no, choice for mutually exclusive labels, and score for an ordered rubric. Dedupe logs in JS first.",
         options: { codemode: { pinned: true } },
         input: inputSchema,
         output: outputSchema,
@@ -495,10 +494,19 @@ export default Plugin.define({
           const questions = normalizeQuestions(args.questions)
 
           const failures: string[] = []
-          for (const { mimes, ...model } of MODELS) {
+          const options = questions.reduce(
+            (total, question) =>
+              total + (question.type === "predicate" ? 2 : question.type === "choice" ? question.choices.length : question.levels.length),
+            0,
+          )
+          for (const { mimes, maxOptions, ...model } of MODELS) {
             const name = `${model.providerID}/${model.id}`
             if (mimes !== "all" && !files.every((file) => (mimes as readonly string[]).includes(file.mime))) {
               failures.push(`${name}: skipped, it reads only text, JSON, ${mimes.join(", ")}`)
+              continue
+            }
+            if (options > maxOptions) {
+              failures.push(`${name}: skipped, it takes at most ${maxOptions} answer options and this call has ${options}`)
               continue
             }
             const response = await ctx.experimental.generate

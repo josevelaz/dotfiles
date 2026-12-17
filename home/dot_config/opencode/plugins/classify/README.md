@@ -10,11 +10,12 @@ Calls go to `opencode-go/gemini-decision-2` and count toward OpenCode Go usage. 
 
 ### Fallback
 
-When a model call fails, the tool tries the next model in order:
+When `opencode-go/gemini-decision-2` fails, the tool falls back to `vercel/baseten/bison-1` through Vercel AI Gateway. Bison-1 meets the team's Zero Data Retention policy and scores 75.9 on the Artificial Analysis Decision Index, against 79 for Gemini Decision 2.
 
-1. `opencode-go/gemini-decision-2`.
-2. `opencode-go/gemini-decision-1`, which takes the same inputs.
-3. `opencode/jev-1.13-free`, a free model on another provider. It runs only when the call has no files other than PNG or JPEG.
+Bison-1 runs only when the call fits its limits:
+
+- Files: none, or only `image/png`, `image/jpeg`, and `image/webp`.
+- Answer options: at most 512 across all questions. A predicate counts as two, a choice as its number of choices, and a score as its number of levels.
 
 A cancelled call does not fall back. When every model fails or is skipped, the error lists each model's reason.
 
@@ -47,7 +48,7 @@ Each question needs a unique `name` and non-empty `instructions`. If the model c
 
 The tool returns:
 
-- `model`: the model that answered: `opencode-go/gemini-decision-2`, `opencode-go/gemini-decision-1`, or `opencode/jev-1.13-free`.
+- `model`: the model that answered: `opencode-go/gemini-decision-2` or `vercel/baseten/bison-1`.
 - `answers`: an ordered array of typed answers.
 - `results`: the same answers keyed by question name.
 
