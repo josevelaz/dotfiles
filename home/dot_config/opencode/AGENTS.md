@@ -49,6 +49,10 @@ Add or change tests only when the user asks for them, or when an E2E test is nee
 
 Show files by giving a path or URL, never by running `open` on the user's Mac, and check visuals yourself through the browse MCP. To show web work (an HTML artifact or a web app change), follow [~/.config/opencode/docs/presenting-web.md](/Users/jose/.config/opencode/docs/presenting-web.md) for serving it and the two URLs to give.
 
+# Rust builds
+
+For Rust builds, tests, or build-cache cleanup, see the [Rust build rules](docs/rust-builds.md).
+
 # UI work
 
 For frontend and UI changes, follow [~/.config/opencode/docs/ui.md](/Users/jose/.config/opencode/docs/ui.md).
