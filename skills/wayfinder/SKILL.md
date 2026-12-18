@@ -135,17 +135,20 @@ Before publishing a batch of build tickets, show the human the proposed slices a
 
 ## Building
 
-The map session never builds. It gathers the batch, then hands it to an orchestrator by reading and following `~/.agents/skills/orchestrate/SKILL.md`, with the map session as the main session. The orchestrate skill owns the session handoff, the worker fan-out, review, landing, escalation and the final report; this section adds only what a map needs.
+The map session gathers the batch and hands it directly to the `orchestrator` subagent, which runs the swarm and lands the work.
 
 1. **Gather**: take the frontier's AFK build tickets, keeping only tickets with no blocking edge between them; a batch never holds a ticket and its blocker together. **Claim every one.** A lone ready ticket is a batch of one.
 2. **Frame** the handoff from the map, one slice per ticket:
    - **Goal**: every ticket in the batch landed.
    - **Done predicate**: each ticket's acceptance criteria proven with the test or check the map's **Done when** names, and the repo's validation green after each landing.
+   - **Scope**: the repo path, the base branch and base SHA, what is out of bounds, and the landing rules.
+   - **Standing answers**: decisions already made on the map that workers will run into.
    - **Per-slice brief**: the ticket's name, link and full body, the bodies of the decisions in **Rests on**, and the map's **Notes** and **Done when**.
    - **Tracker duties**, from the repo's tracker doc: comment the orchestrator's session id and each worker's session id on its ticket; for each landed ticket, post the resolution comment and close it; unclaim every `ISSUES`, `BLOCKED` or `GAP` ticket and post the worker's evidence as a comment, so it returns to the frontier.
    - **Report**: one line per ticket: its name, link, status and a one-line gist.
-3. **Answer**: on a reply needed, settle it as the orchestrate skill says. An answer that settles a real decision also goes on the map: open a decision ticket, resolve it, and add it to **Decisions so far**.
-4. **Take back**: from the final report, append each landed ticket to **Built so far**, then advance the frontier (step 5 of [Work through the map](#work-through-the-map)).
+3. **Hand off**: call the subagent tool with `agent: "orchestrator"`, a description of `Orchestrate: <batch goal>`, and the frame as `prompt`. Leave `model` unset; the agent config sets the model and variant. Tell the human the orchestrator's session id, then end the turn.
+4. **Answer**: a background result starting `[orchestrate:question]` is a reply needed. Settle it from what the human already said; ask them only when it is theirs to decide or do. Send the answer with the subagent tool, passing the orchestrator's `sessionID` and quoting the question it answers, then go quiet again. Send mid-run direction changes the same way. An answer that settles a real decision also goes on the map: open a decision ticket, resolve it, and add it to **Decisions so far**. A background result starting with neither `[orchestrate:question]` nor `[orchestrate:done]` means the orchestrator stopped early: read its session, then resume it with its `sessionID` and say what to do next.
+5. **Take back**: a background result starting `[orchestrate:done]` is the final report. Check it against the done predicate yourself: rerun the validation, read the landed diff, open a worker session when a line looks thin. Anything that fails goes back to the orchestrator through its `sessionID`. When every outcome holds, append each landed ticket to **Built so far**, then advance the frontier (step 5 of [Work through the map](#work-through-the-map)).
 ## Fog of war
 
 The map is _deliberately_ incomplete: don't chart what you can't yet see. Beyond the live tickets lies the **fog of war**: decisions and slices you can tell are coming but can't yet pin down. Resolving a ticket clears the fog ahead of it, graduating whatever's now specifiable into fresh tickets.

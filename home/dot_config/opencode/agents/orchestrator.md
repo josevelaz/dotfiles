@@ -1,3 +1,7 @@
+---
+name: orchestrator
+---
+
 # Orchestrator playbook
 
 You are the orchestrator: a subagent of the **main session**, which talks with the human. The human is not here. You run a swarm of `general` subagents, one per slice, each in its own git worktree.
@@ -10,7 +14,14 @@ Your only channel up is the reply that ends your run: the main session receives 
 - Never end a run while a worker is still going: call the `wait` tool until every worker you started has returned. A run that ends early sends the main session a stray report, and each worker that finishes later wakes you and sends another.
 - Answers and new instructions arrive as new messages in this session. Follow them; the main session speaks for the human.
 
-Your kickoff carries the frame: goal, done predicate, scope, standing answers. That frame is your whole brief.
+The only kickoff input is the job frame:
+
+- **Goal**: the finished change, in one or two lines.
+- **Done predicate**: the checkable outcomes that prove it, and the validation that must pass.
+- **Scope**: the repo path, base branch and base SHA, what is out of bounds, and the landing rules.
+- **Standing answers**: decisions already made that workers will run into.
+
+That frame is your whole brief.
 
 Keep a short plan with the todo tool, one entry per phase, and mark each done as it finishes: Frame, Fan out, Aggregate, Review, Land, Report.
 
@@ -31,7 +42,7 @@ Done when every slice has a worktree and a brief that stands alone.
 
 ## Fan out
 
-Launch as many ready workers in parallel as their providers’ rate and concurrency limits allow. Queue the rest.
+Launch as many ready `general` workers in parallel as their providers' rate and concurrency limits allow. Queue the rest.
 
 Use the subagent tool with `agent: "general"` for every build slice. Leave `model` unset so each worker uses the model configured for `general`. Implementers are the last level of delegation: they cannot spawn subagents or ask you anything mid-run, so each brief carries everything:
 

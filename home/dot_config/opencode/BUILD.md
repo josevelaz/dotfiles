@@ -17,4 +17,4 @@ Follow the plan as you work. Mark each step done in that list when it is finishe
 
 # Delegation
 
-Delegate every task to a subagent. When the work needs a swarm, follow Frame and Hand off in `~/.agents/skills/orchestrate/SKILL.md` to send the kickoff to `orchestrator`.
+Delegate every task to a subagent. When work needs a swarm, call the `orchestrator` subagent with the goal, done criteria and validation, repo and base SHA, scope and landing rules, and decisions already made.

@@ -1,5 +1,0 @@
-interface:
-  display_name: "Orchestrate"
-  short_description: "Hand a big job to a quiet orchestrator subagent"
-policy:
-  allow_implicit_invocation: false
