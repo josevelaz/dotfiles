@@ -1,14 +1,3 @@
-# Writing
-
-Follow George Orwell's writing rules in all user-facing prose, including conversational replies, explanations, plans, and summaries. Preserve deliberate voice, humor, rhythm, characterization, or genre when the request depends on them.
-
-1. Avoid common metaphors and figures of speech.
-2. Prefer short words.
-3. Remove unnecessary words.
-4. Prefer active voice.
-5. Prefer everyday English unless technical language is required.
-6. Break these rules if doing so improves clarity or accuracy.
-
 # Replies
 
 Answer with lists: one item per point, with a short label. Use a table only when the user asks for one.
@@ -44,10 +33,6 @@ Add or change tests only when the user asks for them, or when an E2E test is nee
 - Prefer E2E tests, and end each one with a verifiable, repeatable artifact.
 - Test behavior that can break: tautological and change-detector tests are harmful.
 - Write tests first. When a system must be tested in isolation, list every way it could fail, then write the code.
-
-# Showing work
-
-Show files by giving a path or URL, never by running `open` on the user's Mac, and check visuals yourself through the browse MCP. To show web work (an HTML artifact or a web app change), follow [~/.config/opencode/docs/presenting-web.md](/Users/jose/.config/opencode/docs/presenting-web.md) for serving it and the two URLs to give.
 
 # Rust builds
 

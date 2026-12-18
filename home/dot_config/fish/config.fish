@@ -112,3 +112,7 @@ end
 function __sqz_preexec --on-event fish_preexec
     set -gx __SQZ_CMD $argv[1]
 end
+
+
+# Added by Antigravity CLI installer
+set -gx PATH "/Users/jose/.local/bin" $PATH
