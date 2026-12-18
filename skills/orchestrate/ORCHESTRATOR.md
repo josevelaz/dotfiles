@@ -31,7 +31,7 @@ Done when every slice has a worktree and a brief that stands alone.
 
 ## Fan out
 
-Launch as many ready workers in parallel as the rate and concurrency limits in Scope allow. Queue the rest. If launch limits are missing from Scope, check the worker’s provider and the Delegation section of [BUILD.md](~/.config/opencode/BUILD.md).
+Launch as many ready workers in parallel as their providers’ rate and concurrency limits allow. Queue the rest.
 
 Use the subagent tool with `agent: "general"` for every build slice. Leave `model` unset so each worker uses the model configured for `general`. Implementers are the last level of delegation: they cannot spawn subagents or ask you anything mid-run, so each brief carries everything:
 

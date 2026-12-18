@@ -24,7 +24,7 @@ Open a todolist with one entry per phase before launching anything.
 
 ## Phase B: Fan out
 
-Launch as many ready workers in parallel as the provider’s rate and concurrency limits allow. Queue the rest and fill freed slots as soon as the rate budget allows. For OpenCode Go pacing and pooling, follow the Delegation section of [BUILD.md](~/.config/opencode/BUILD.md).
+Launch as many ready workers in parallel as the provider’s rate and concurrency limits allow. Queue the rest and fill freed slots as soon as the rate budget allows.
 
 Pass `subagent_type: generalPurpose`, `environment: "cloud"`, `run_in_background: true`, and the step 3 model, left unset for `auto` or `inherit-parent`. Use `environment: "local"` only when the worker needs access to something on the user's computer.
 

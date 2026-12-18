@@ -22,14 +22,14 @@ Pin down, with the human if needed, what the orchestrator cannot ask later:
 
 - **Goal**: the finished change, in one or two lines.
 - **Done predicate**: the checkable outcomes that prove it, and the validation that must pass.
-- **Scope**: the repo path, the base branch and base SHA, what is out of bounds, the merge rules, and the applicable worker launch limits.
+- **Scope**: the repo path, the base branch and base SHA, what is out of bounds, and the merge rules.
 - **Standing answers**: decisions the human has already made that workers will run into.
 
 Done when all four items are ready to paste into the kickoff prompt.
 
 ## 2. Hand off
 
-Use the Delegation section of [BUILD.md](~/.config/opencode/BUILD.md) to record applicable rate, concurrency, and pacing limits for the configured worker models in **Scope**. Read `~/.agents/skills/orchestrate/ORCHESTRATOR.md` in full.
+Read `~/.agents/skills/orchestrate/ORCHESTRATOR.md` in full.
 
 Call the subagent tool with `agent: "orchestrator"`, a description of `Orchestrate: <goal>`, and a `prompt` containing:
 

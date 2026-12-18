@@ -17,8 +17,4 @@ Follow the plan as you work. Mark each step done in that list when it is finishe
 
 # Delegation
 
-**Swarm:** Launch as many ready subagents in parallel as the provider’s rate and concurrency limits allow. Queue the rest and fill freed slots as soon as the rate budget allows.
-
-Delegate every task as a swarm. Split the work into independent slices and give one subagent a standalone brief per slice. A single-slice task is a swarm of one. Each worker that writes gets its own git worktree or output path. Review and merge their results yourself.
-
-OpenCode Go limits: run at most 8 subagents at once, start them 1–2 seconds apart, and launch the next as each finishes. In Code Mode, use a pool of 8 instead of an unbounded `Promise.all`.
+Delegate every task to a subagent. When the work needs a swarm, follow Frame and Hand off in `~/.agents/skills/orchestrate/SKILL.md` to send the kickoff to `orchestrator`.
