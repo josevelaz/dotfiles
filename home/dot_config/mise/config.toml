@@ -80,3 +80,21 @@ ginkgo = "latest"
 "npm:tsup" = "latest"
 "npm:obsidian-headless" = "latest"
 "npm:screen-relay" = { version = "0.1.5", allow_low_downloads = true }
+
+[tools.blaze]
+version = "0.20261202.1"
+os = ["macos/arm64", "linux/arm64"]
+postinstall = { when = "always", run = '''
+set -eu
+shelf="$HOME/.blaze/toolchain"
+mkdir -p "$shelf"
+staged=
+trap 'rm -f "$staged"' EXIT
+for record in "$MISE_TOOL_INSTALL_PATH"/toolchain/*; do
+    destination="$shelf/${record##*/}"
+    [ -f "$destination" ] && continue
+    staged=$(mktemp "$shelf/.blaze-record.XXXXXXXX")
+    cp "$record" "$staged"
+    mv -f "$staged" "$destination"
+done
+''' }
