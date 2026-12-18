@@ -6,12 +6,12 @@
       "model": "claude-agent/haiku"
     },
     "general": {
-      "model": "opencode-go/deepseek-v4.1-flash-fast"
+      "model": "vercel/deepseek/deepseek-v4.1-flash-1214-fast"
     },
     "orchestrator": {
       "description": "Runs a delegated job as a subagent of the main session: plans it, fans out a swarm of implementer subagents in their own git worktrees, reviews and lands their work, and returns only a reply needed or the final report.",
       "mode": "subagent",
-      "model": "claude-agent/opus#high",
+      "model": "vercel/google/gemini-helium",
       "color": "#7c5cff",
       "permissions": [
         {
