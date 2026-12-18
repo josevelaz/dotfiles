@@ -22,19 +22,23 @@ Pin down, with the human if needed, what the orchestrator cannot ask later:
 
 - **Goal**: the finished change, in one or two lines.
 - **Done predicate**: the checkable outcomes that prove it, and the validation that must pass.
-- **Scope**: the repo path, the base branch, what is out of bounds, and the merge rules.
+- **Scope**: the repo path, the base branch and base SHA, what is out of bounds, and the merge rules.
 - **Standing answers**: decisions the human has already made that workers will run into.
 
-Done when every item is written down; the orchestrator gets nothing else.
+Done when all four items are ready to paste into the kickoff prompt.
 
 ## 2. Hand off
 
-Call the subagent tool with `agent: "orchestrator"`, a description of `Orchestrate: <goal>`, and a prompt that:
+Read `~/.agents/skills/orchestrate/ORCHESTRATOR.md` in full before dispatch; it is the sole source of standing instructions.
 
-- tells it to read and follow `~/.agents/skills/orchestrate/ORCHESTRATOR.md`;
-- carries the frame from step 1 in full.
+Call the subagent tool with `agent: "orchestrator"`, a description of `Orchestrate: <goal>`, and a `prompt` containing:
 
-Leave `model` unset; the agent config sets the model and variant. Tell the human the orchestrator's session id, then end the turn.
+- the complete, unmodified text of `~/.agents/skills/orchestrate/ORCHESTRATOR.md`, pasted verbatim;
+- the complete frame from step 1, appended below it.
+
+Before dispatch, check that `prompt` contains the full playbook and all four frame items.
+
+Leave `model` unset; the agent config sets the model and variant. Done when the call is sent with that combined prompt and you have told the human the orchestrator's session id; then end the turn.
 
 ## 3. Answer
 
