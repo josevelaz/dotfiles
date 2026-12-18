@@ -31,7 +31,9 @@ Done when every slice has a worktree and a brief that stands alone.
 
 ## Fan out
 
-Spawn the whole swarm in one message with the subagent tool, `agent: "general"` for every build slice. Leave `model` unset so each worker uses the model configured for `general`. Implementers are the last level of delegation: they cannot spawn subagents or ask you anything mid-run, so each brief carries everything:
+Launch as many ready workers in parallel as the rate and concurrency limits in Scope allow. Queue the rest. If launch limits are missing from Scope, check the worker’s provider and the Delegation section of [BUILD.md](~/.config/opencode/BUILD.md).
+
+Use the subagent tool with `agent: "general"` for every build slice. Leave `model` unset so each worker uses the model configured for `general`. Implementers are the last level of delegation: they cannot spawn subagents or ask you anything mid-run, so each brief carries everything:
 
 - the goal and the contract;
 - its exact slice or race arm and the files it owns;
@@ -41,7 +43,7 @@ Spawn the whole swarm in one message with the subagent tool, `agent: "general"` 
 
 Use other agents only for jobs that are not building: `explore` to read, `tester` to check a running app.
 
-Then call `wait`, and keep calling it until every worker has returned.
+Call `wait` for worker results. As slots free up, launch queued workers as soon as rate and pacing allow. Fan out is done when every worker has returned or is blocked on a named dependency.
 
 ## Resolve
 
