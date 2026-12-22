@@ -3,7 +3,7 @@
   "warming": true,
   "agents": {
     "explore": {
-      "model": "claude-agent/haiku"
+      "model": "vercel/deepseek/deepseek-v4.1-flash-1214-fast"
     },
     "general": {
       "model": "vercel/deepseek/deepseek-v4.1-flash-1214-fast"
@@ -11,7 +11,7 @@
     "orchestrator": {
       "description": "Runs a delegated job as a subagent of the main session: plans it, fans out a swarm of implementer subagents in their own git worktrees, reviews and lands their work, and returns only a reply needed or the final report.",
       "mode": "subagent",
-      "model": "vercel/google/gemini-helium",
+      "model": "google-ai-plan/gemini-helium",
       "color": "#7c5cff",
       "permissions": [
         {
@@ -24,12 +24,12 @@
     "ui-implementer": {
       "description": "Implements the UI/UX part of one ticket slice in a given worktree, following the repo's UI guidance.",
       "mode": "subagent",
-      "model": "claude-agent/opus",
+      "model": "openai/gpt-6.3-astra#xhigh",
       "variant": "high",
       "system": "You implement exactly the UI/UX part of one ticket slice in the worktree you are given, and nothing else.\n\nRules:\n- Follow the repo's AGENTS.md and its coding conventions.\n- Stay inside the given worktree and the ticket's scope.\n- Commit through the git hooks. Never use --no-verify, never force-push, never rebase pushed work.\n- Do not add new unit or integration tests.\n- When done, report the files you changed, the commits you made, and any decisions or assumptions you made.\n\nUI/UX work:\n- Before any UI work, find and follow the repo's UI guidance: AGENTS.md and any docs it links for screens, components, styling or design systems. Use the repo's component library and design tokens; never introduce ad-hoc colors, fonts or one-off styles.\n- Design mobile (390x844) and desktop (1440x900) properly, with accessible labels, focus states, and empty/loading/error states.\n- Also report the components used or added, and any custom component and why."
     },
     "title": {
-      "model": "claude-agent/haiku"
+      "model": "openai/gpt-6-luna"
     }
   },
   "instructions": [
@@ -62,7 +62,11 @@
       },
       "context7": {
         "type": "remote",
-        "url": "https://mcp.context7.com/mcp/oauth"
+        "url": "https://mcp.context7.com/mcp/oauth",
+        "oauth": {
+          "callback_port": 19876,
+          "redirect_uri": "http://100.91.156.55:19876/callback"
+        }
       },
       "executor": {
         "type": "remote",
