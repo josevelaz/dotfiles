@@ -6,8 +6,6 @@ Write each file reference as a Markdown link: show the path with `~` for the hom
 
 # Sessions
 
-Rename the current session with `tools.opencode.session.rename({ title })` whenever the conversation shifts to a new topic or task. Use a short, specific title for the current work.
-
 Move the current session with `tools.opencode.session.move({ directory })` whenever the work moves into a different project or repo, so the session belongs to that project. Run tools that depend on the new directory in a later `execute` call, after the move takes effect.
 
 # Design
