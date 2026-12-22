@@ -26,6 +26,35 @@ export default Plugin.define({
       )
     }
 
+    const goBodies = new WeakMap<Request, string>()
+    await ctx.session.hook("http.request", async ({ agent, model, request }) => {
+      if (agent !== "general" || model.providerID !== "opencode-go" || model.id !== "deepseek-v4.1-flash-fast") return
+      if (new URL(request.url).pathname.endsWith("/chat/completions")) {
+        goBodies.set(request, await request.clone().text())
+      }
+    })
+
+    await ctx.session.hook("http.response", async (event) => {
+      const body = goBodies.get(event.request)
+      if (!body || ![402, 403, 429].includes(event.response.status)) return
+      const error = await event.response.clone().text()
+      if (!/quota|usage limit|(?:weekly|monthly|daily|session|\d+[- ]hour|subscription) (?:usage )?limit|reached your (?:OpenCode )?Go limit|credits? exhausted|GoLimitReached/i.test(error)) return
+
+      const [connection] = await connections("vercel")
+      if (!connection) return
+      const credential = await ctx.integration.connection.resolve(connection)
+      if (credential?.type !== "key") return
+
+      const payload = JSON.parse(body)
+      payload.model = "deepseek/deepseek-v4.1-flash-1214-fast"
+      event.response = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${credential.key}`, "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        signal: event.request.signal,
+      })
+    })
+
     const oauth = async (
       integrationID: string,
       fetcher: (id: string, label: string, value: OAuthValue) => Promise<Account>,
