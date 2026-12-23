@@ -1,0 +1,35 @@
+---
+name: orchestrate
+description: Hand a build job to the OpenCode orchestrator and verify the result.
+disable-model-invocation: true
+---
+
+# Orchestrate
+
+The main session owns the job brief, communication with the user, and final verification. The native `orchestrator` agent owns planning, worktrees, workers, review, and landing.
+
+## 1. Frame
+
+Send these four items as the complete kickoff prompt:
+
+- **Goal:** The finished change in one or two lines.
+- **Done predicate:** Observable outcomes and the exact validation that must pass.
+- **Scope:** The repository path, base branch, verified base SHA, exclusions, and landing rules.
+- **Standing answers:** Decisions and constraints already settled.
+
+Check the base SHA in the repo. Resolve any missing decision that would materially change the brief before dispatch.
+
+## 2. Hand off
+
+Call the subagent tool with `agent: "orchestrator"`, a short job label, and the four-item frame as `prompt`. Leave `model` unset so the configured agent model applies. The agent loads its own playbook.
+
+Keep the returned `sessionID`, tell the user the job is underway and give them that ID, then end the turn. Use background results to continue.
+
+## 3. Answer
+
+- **`[orchestrate:question]`:** Answer from the job brief and conversation where possible. Ask the user for decisions or actions that require them. Send the answer and the question it addresses to the same orchestrator `sessionID`. Send mid-run changes of direction to that session too.
+- **Early stop:** An untagged result does not establish completion. Inspect the orchestrator session and its reported progress before resuming with the same `sessionID`. Give it the next step based on what already happened, including any landed changes. If the run cannot be resumed, report the blocker and the last verified state.
+
+## 4. Verify
+
+On `[orchestrate:done]`, compare the report with the done predicate, inspect the landed diff, and rerun the required validation. Check any outcome the report leaves unsupported. Send defects or missing evidence back to the same `sessionID`. Report verified outcomes, validation, and any unresolved work to the user.
