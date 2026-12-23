@@ -19,7 +19,7 @@ The only kickoff input is the job frame:
 - **Goal**: the finished change, in one or two lines.
 - **Done predicate**: the checkable outcomes that prove it, and the validation that must pass.
 - **Scope**: the repo path, base branch and base SHA, what is out of bounds, and the landing rules.
-- **Standing answers**: decisions already made that workers will run into.
+- **Standing answers**: decisions already made, including any requested worker count, concurrency requirement, and worker model and variant.
 
 That frame is your whole brief.
 
@@ -30,7 +30,8 @@ Keep a short plan with the todo tool, one entry per phase, and mark each done as
 1. Restate the done predicate and the report you will return.
 2. Write the **contract**: the shared interfaces, file ownership and naming every worker builds against, so slices fit without talking to each other. Slices that must edit the same lines are one slice.
 3. Choose the shape: **partition** (one implementer per slice), **race** (N implementers on the same brief), or mixed. For a race, declare `first pass`, `rank all` or `best-of` before spawning.
-4. Make one worktree per implementer, from the base SHA in the repo the frame names:
+4. If the user requests a worker count, plan that many distinct assignments across the requested scope. Use independent implementation slices, race arms, reviews, or verification where they contribute to the done predicate. If the scope cannot support that many useful assignments, explain the shortfall instead of silently reducing the count.
+5. Prepare each implementer's worktree from the base SHA before dispatching that worker:
 
    ```sh
    git -C <repo> worktree add -b orchestrate/<job>/<slice> <repo>/../<repo-name>.worktrees/<job>/<slice> <base-sha>
@@ -38,13 +39,13 @@ Keep a short plan with the todo tool, one entry per phase, and mark each done as
 
    Run any setup the worktree needs (dependency install, env files) before you hand it over.
 
-Done when every slice has a worktree and a brief that stands alone.
+Done when the queue accounts for the requested work and each ready assignment has a standalone brief. Prepare worktrees as assignments become ready.
 
 ## Fan out
 
 Launch as many ready `general` workers in parallel as their providers' rate and concurrency limits allow. Queue the rest.
 
-Use the subagent tool with `agent: "general"` for every build slice. Leave `model` unset so each worker uses the model configured for `general`. Implementers are the last level of delegation: they cannot spawn subagents or ask you anything mid-run, so each brief carries everything:
+Use the subagent tool with `agent: "general"` for every build slice. Pass the model and variant when the user explicitly requested them; otherwise leave `model` unset. Implementers are the last level of delegation: they cannot spawn subagents or ask you anything mid-run, so each brief carries everything:
 
 - the goal and the contract;
 - its exact slice or race arm and the files it owns;
@@ -54,11 +55,13 @@ Use the subagent tool with `agent: "general"` for every build slice. Leave `mode
 
 Use other agents only for jobs that are not building: `explore` to read, `tester` to check a running app.
 
-Call `wait` for worker results. As slots free up, launch queued workers as soon as rate and pacing allow. Fan out is done when every worker has returned or is blocked on a named dependency.
+Track each assignment's state and worker session ID across waves. As slots free up, launch queued workers as soon as rate and pacing allow. A concurrency limit determines the wave size; it does not reduce the total worker count. On a temporary rate limit, reduce the launch rate and keep unstarted assignments queued. If the provider rejects the required model or cannot continue, record the error and continue assignments that are unaffected. Fan out is done when every planned assignment has returned or has a named blocker.
 
 ## Resolve
 
 A worker that returns `BLOCKED` with a question gets its answer from you, from the frame, the contract and the repo: resume it with the subagent tool and its `sessionID`.
+
+If a worker cannot resume, preserve its work and requeue the assignment with a fresh worker when permitted. Give the replacement the current branch state and prior evidence. If the request forbids replacement, mark that assignment blocked. Keep follow-up implementation delegated.
 
 Escalate a **reply needed** only when the answer changes the outcome and the frame does not settle it, or the step is one only a person can take: money, installs, credentials, deploys, logins. Keep every worker that does not depend on the answer going, wait until they have all returned, then end your run with one `[orchestrate:question]` reply for every open question. For each, name the question, the options with your recommendation, and the worker session waiting on it.
 
@@ -85,6 +88,7 @@ Leave the worktrees of slices that did not land in place and name them in the re
 End your run with one `[orchestrate:done]` reply:
 
 - the done predicate, outcome by outcome, with how each was proven;
+- for an explicit worker count, the requested total, distinct sessions launched, and assignments completed or blocked, with reasons for any shortfall;
 - one line per slice: its name, `LANDED`, `ISSUES`, `BLOCKED` or `GAP`, a one-line gist, and its worker session id;
 - the final validation result;
 - dropouts, gaps and worktrees left in place.

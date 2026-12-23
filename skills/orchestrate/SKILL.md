@@ -15,13 +15,13 @@ Send these four items as the complete kickoff prompt:
 - **Goal:** The finished change in one or two lines.
 - **Done predicate:** Observable outcomes and the exact validation that must pass.
 - **Scope:** The repository path, base branch, verified base SHA, exclusions, and landing rules.
-- **Standing answers:** Decisions and constraints already settled.
+- **Standing answers:** Decisions and constraints already settled. Carry over any requested worker count, whether it is a total or a concurrency requirement, and the worker model and variant. Treat “use N workers” as a total unless the user asks for N concurrently.
 
 Check the base SHA in the repo. Resolve any missing decision that would materially change the brief before dispatch.
 
 ## 2. Hand off
 
-Call the subagent tool with `agent: "orchestrator"`, a short job label, and the four-item frame as `prompt`. Leave `model` unset so the configured agent model applies. The agent loads its own playbook.
+Call the subagent tool with `agent: "orchestrator"`, a short job label, and the four-item frame as `prompt`. Leave `model` unset unless the user requests an orchestrator model; worker model requests go in the frame. Resolve requested models and variants against the available model catalog. The agent loads its own playbook.
 
 Keep the returned `sessionID`, tell the user the job is underway and give them that ID, then end the turn. Use background results to continue.
 
