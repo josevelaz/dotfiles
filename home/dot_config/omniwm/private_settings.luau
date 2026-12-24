@@ -157,6 +157,14 @@ local settings: OmniWMSettings = {
             bundleId = "com.orcaslicer.OrcaSlicer",
             id = "9A14B83F-E81A-4BE1-A99C-16E5C1F55B23",
         },
+        {
+            assignToWorkspace = "2",
+            axRole = "AXWindow",
+            axSubrole = "AXStandardWindow",
+            bundleId = "com.ardia.browser",
+            id = "6CBD80AC-2A9C-4966-94A2-E5CC4AE06B89",
+            titleSubstring = "Ardia release notes · every update, newest first",
+        },
     },
     appTheming = {
         custom = {},
