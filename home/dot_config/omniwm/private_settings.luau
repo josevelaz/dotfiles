@@ -1409,7 +1409,7 @@ local settings: OmniWMSettings = {
     workspaces = {
         {
             id = "AD36F001-C57E-41A5-AC1D-DF5249D007F0",
-            layoutType = "default",
+            layoutType = "niri",
             monitorAssignment = {
                 type = "main",
             },
