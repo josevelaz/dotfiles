@@ -170,7 +170,7 @@ async function editedTargets(): Promise<string[]> {
 }
 
 function networkFailure(stderr: string): boolean {
-  return /timed out|Connection (reset|refused)|Could not resolve host|Network is unreachable|Temporary failure in name resolution|kex_exchange_identification|banner exchange|Undefined error/.test(stderr)
+  return /timed out|Connection (closed|reset|refused)|Could not resolve host|Network is unreachable|Temporary failure in name resolution|kex_exchange_identification|banner exchange|Undefined error/.test(stderr)
 }
 
 async function pullWithRetry(): Promise<{ code: number; stdout: string; stderr: string }> {
