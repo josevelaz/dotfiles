@@ -56,6 +56,14 @@
         }
 {{- end }}
       },
+      "hindsight": {
+        "type": "remote",
+        "url": "http://pi.tail4c22db.ts.net:8765/mcp",
+        "oauth": false,
+        "headers": {
+          "Authorization": "Bearer {file:~/.config/hindsight-mcp/bearer}"
+        }
+      },
       "firecrawl": {
         "type": "remote",
         "url": "https://mcp.firecrawl.dev/v2/mcp-oauth"
@@ -127,7 +135,7 @@
     "subagent_depth": 2,
     "model_speeds": true,
     "env_secrets": true,
-    "home_memory": true,
+    "home_memory": false,
     "codemode_wait": true,
     "idle_compaction": true
   },
@@ -140,6 +148,7 @@
     "opencode-mobile-notifications",
     "-@honcho-ai/opencode-honcho",
     "-local.agent-memory-repo",
-    "-opencode-settle"
+    "-opencode-settle"{{ if stat (joinPath .chezmoi.homeDir ".hindsight/coding-agents/index.js") }},
+    "{{ .chezmoi.homeDir }}/.hindsight/coding-agents"{{ end }}
   ]
 }
