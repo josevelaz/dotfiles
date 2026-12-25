@@ -6,14 +6,16 @@ license: MIT
 
 # Hindsight memory
 
-Hindsight runs on Jose's Pi and is reached only over the tailnet at `http://pi.tail4c22db.ts.net:8765`, with a bearer token in `~/.config/hindsight-mcp/bearer`. Never print or store the token.
+Hindsight runs on Jose's Pi and is reached only over the tailnet at `http://pi.tail4c22db.ts.net:8765`. Keep bearer tokens out of notes and tool output.
 
 Two clients use it:
 
-- **The plugin** (`@vectorize-io/hindsight-coding-agents`, runtime in `~/.hindsight/coding-agents`, settings in `~/.hindsight/coding-agent.json`). Every session gets the bank for its repo, `coding-agent::<repo>`; a session started outside a repo uses the folder name, so sessions in `~` use `coding-agent::jose`. It injects memory on the first prompt, saves the conversation each turn, ingests git history, and gives the native `hindsight_*` tools (`hindsight_search_pages`, `hindsight_read_page`, `hindsight_reflect`, `hindsight_ingest_document`, ...). For its use and setup, load the `hindsight-coding-agent` and `hindsight-coding-agent-setup` skills.
-- **The MCP server** (`tools.hindsight.*` in Code Mode, at `/mcp` on the same host). Use it to reach a bank other than the current repo's.
+- **The plugin** (`@vectorize-io/hindsight-coding-agents`, runtime in `~/.hindsight/coding-agents`, settings in `~/.hindsight/coding-agent.json`). Every session gets the bank for its repo, `coding-agent::<repo>`; a session started outside a repo uses the folder name, so sessions in `~` use `coding-agent::jose`. It injects memory on the first prompt, saves new messages through the Sessions API (falling back to per-turn writes on older servers), ingests git history, and gives the native `hindsight_*` tools (`hindsight_search_pages`, `hindsight_read_page`, `hindsight_reflect`, `hindsight_ingest_document`, ...). For its use and setup, load the `hindsight-coding-agent` and `hindsight-coding-agent-setup` skills.
+- **The MCP server** (`tools.hindsight.*` in Code Mode, at `/mcp` on the same host). Use it to reach a bank other than the current repo’s. Its bearer token is in `~/.config/hindsight-mcp/bearer`.
 
-If a call fails with a connection error, the Mac may be off the tailnet or the Pi is down: say memory is unreachable once and carry on. A 401 means the bearer file is missing or stale. Never retry in a loop.
+Test the authenticated Sessions API through the plugin’s configured URL when verifying incremental saves. API health, MCP discovery, and Sessions API support are separate checks.
+
+If a call fails with a connection error, the Mac may be off the tailnet or the Pi is down: say memory is unreachable once and carry on. On HTTP 401, check the affected client’s configured token without printing it. Never retry in a loop.
 
 ## Where things go
 
