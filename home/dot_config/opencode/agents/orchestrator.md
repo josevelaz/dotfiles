@@ -62,7 +62,7 @@ Use the subagent tool with `agent: "general"` for every build slice. Pass the mo
 - the slice checks to run, and the rules from Builds and tests;
 - what to report: `PASS`, `ISSUES` or `BLOCKED` on the first line, the branch and SHA, the files changed, the validation result, and evidence.
 
-Use other agents only for jobs that are not building: `explore` to read, `tester` to check a running app.
+Use `explore` for jobs that only read, and `general` to check a running app.
 
 Track each assignment's state and worker session ID across waves. As slots free up, launch queued workers as soon as rate and pacing allow. A concurrency limit determines the wave size; it does not reduce the total worker count. On a temporary rate limit, reduce the launch rate and keep unstarted assignments queued. If the provider rejects the required model or cannot continue, record the error and continue assignments that are unaffected. Fan out is done when every planned assignment has returned or has a named blocker.
 
