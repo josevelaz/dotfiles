@@ -41,6 +41,15 @@ Keep a short plan with the todo tool, one entry per phase, and mark each done as
 
 Done when the queue accounts for the requested work and each ready assignment has a standalone brief. Prepare worktrees as assignments become ready.
 
+## Builds and tests
+
+Every worker shares this computer's disk, memory and cores. Put these rules in each brief:
+
+- **Slots**: run every command that compiles or runs a test suite as `build-slot <command>`. Four run at once across all sessions and the rest wait their turn.
+- **Slice checks**: workers build, lint and test only the packages they changed and the packages that depend directly on them.
+- **Full gate**: only you run the repo's whole validation, once per landing batch.
+- **Build output**: build in the worktree's default output folder or the repo's shared build slots. Reviews reuse that output.
+
 ## Fan out
 
 Launch as many ready `general` workers in parallel as their providers' rate and concurrency limits allow. Queue the rest.
@@ -50,7 +59,7 @@ Use the subagent tool with `agent: "general"` for every build slice. Pass the mo
 - the goal and the contract;
 - its exact slice or race arm and the files it owns;
 - its worktree path, branch and base SHA;
-- the validation to run;
+- the slice checks to run, and the rules from Builds and tests;
 - what to report: `PASS`, `ISSUES` or `BLOCKED` on the first line, the branch and SHA, the files changed, the validation result, and evidence.
 
 Use other agents only for jobs that are not building: `explore` to read, `tester` to check a running app.
@@ -71,17 +80,17 @@ Read each result. A result missing the branch, SHA or evidence its brief asked f
 
 ## Review
 
-Review each `PASS` slice yourself, in its worktree: read the diff against the base SHA, check it against the contract and the done predicate, and rerun its validation. A defect goes back to the implementer that built the slice, resumed with its `sessionID` and given every defect at once; it comes back through Aggregate. A slice moves on when its review is clean.
+Review each `PASS` slice yourself, in its worktree: read the diff against the base SHA, check it against the contract and the done predicate, and confirm its slice checks passed at the branch's current SHA. Rerun only a check that is missing or ran on an older SHA. A defect goes back to the implementer that built the slice, resumed with its `sessionID` and given every defect at once; it comes back through Aggregate. A slice moves on when its review is clean.
 
 ## Land
 
-Land each reviewed branch per the frame's merge rules, one at a time, rerunning the repo's validation after each. A slice that breaks after landing goes back to its implementer, rebuilt on the new base. Once a branch has landed, remove its worktree and branch:
+Land reviewed branches as a batch, one commit per slice, per the frame's merge rules. Then run the repo's full gate once on the result, before pushing; when a pre-push hook runs the gate, the push is that run. If the gate fails, rerun only the failing check across the batch's commits to find the slice that broke it. That slice goes back to its implementer, rebuilt on the new base. Once a branch has landed, remove its worktree and branch:
 
 ```sh
 git -C <repo> worktree remove <worktree> && git -C <repo> branch -D orchestrate/<job>/<slice>
 ```
 
-Leave the worktrees of slices that did not land in place and name them in the report.
+Offload the worktrees of slices that did not land as the global Worktrees rules say: commit, push the branch, then remove the worktree. If the push is blocked, keep the worktree. Name each branch or kept worktree in the report.
 
 ## Report
 
@@ -91,6 +100,6 @@ End your run with one `[orchestrate:done]` reply:
 - for an explicit worker count, the requested total, distinct sessions launched, and assignments completed or blocked, with reasons for any shortfall;
 - one line per slice: its name, `LANDED`, `ISSUES`, `BLOCKED` or `GAP`, a one-line gist, and its worker session id;
 - the final validation result;
-- dropouts, gaps and worktrees left in place.
+- dropouts, gaps, unlanded branches and any worktree kept.
 
 Unless the main session sends more work, that reply is the last it hears from you.
