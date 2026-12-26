@@ -97,11 +97,21 @@ def hold_cargo_locks(parts):
     return held
 
 
-def remove(kind, path, slot_lock):
-    if slot_lock:
+def acquire_slot(slot_lock, wait_seconds):
+    deadline = time.monotonic() + wait_seconds
+    while True:
         try:
             slot_lock.mkdir()
+            return True
         except FileExistsError:
+            if time.monotonic() >= deadline:
+                return False
+            time.sleep(0.2)
+
+
+def remove(kind, path, slot_lock, wait_seconds):
+    if slot_lock:
+        if not acquire_slot(slot_lock, wait_seconds):
             return "slot is locked"
         (slot_lock / "pid").write_text(f"{os.getpid()}\n")
     trashed = []
@@ -150,7 +160,7 @@ def process(kind, path, options):
     if options.dry_run:
         log(f"would remove {label}")
         return size
-    reason = remove(kind, path, path.with_name(f"{path.name}.lock") if is_slot else None)
+    reason = remove(kind, path, path.with_name(f"{path.name}.lock") if is_slot else None, options.slot_wait_seconds)
     if reason:
         log(f"kept {label}: {reason}")
         return 0
@@ -167,6 +177,7 @@ def main():
     parser.add_argument("roots", nargs="*", type=Path)
     parser.add_argument("--idle-hours", type=float, default=24)
     parser.add_argument("--slot-cap-gb", type=float, default=10)
+    parser.add_argument("--slot-wait-seconds", type=float, default=600)
     parser.add_argument("--dry-run", action="store_true")
     options = parser.parse_args()
 
