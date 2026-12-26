@@ -30,7 +30,6 @@ brew "rizin"
 brew "mailpit"
 brew "cliproxyapi", restart_service: :changed
 
-brew "agent-desktop"
 brew "cocoapods"
 brew "cameroncooke/axe/axe"
 brew "terminal-notifier"

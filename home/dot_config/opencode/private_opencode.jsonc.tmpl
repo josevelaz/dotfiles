@@ -98,13 +98,6 @@
         "pool": true
       },
 {{- if eq .chezmoi.os "darwin" }}
-      "agent-desktop": {
-        "type": "local",
-        "command": [
-          "/opt/homebrew/bin/agent-desktop",
-          "mcp"
-        ]
-      },
       "hex": {
         "type": "local",
         "command": [

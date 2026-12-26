@@ -16,7 +16,7 @@ For new printable geometry and every revision, including changes to sourced mode
 
 For sourcing, layout, project edits or slicing, follow the [plate checks](references/plate-and-slice.md). A slice audit covers only the exact plate revision checked. Repeat it after changes.
 
-For OrcaSlicer GUI work, load `cua` and target the project's window and its dialogs. Headless `agent-desktop` can miss native dialogs; locate the existing dialog before opening another window.
+For OrcaSlicer GUI work, load `cua` and target the project's window and its dialogs. Locate the existing dialog before opening another window.
 
 ## Send
 
