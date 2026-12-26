@@ -1,0 +1,186 @@
+#!/usr/bin/env python3
+import argparse
+import fcntl
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+COMPILER_DIR = re.compile(
+    r"^(debug|release|debugging|doc|tmp|package|nextest|criterion|flycheck\d*"
+    r"|(aarch64|x86_64|wasm32|arm64|armv7)[\w.-]*)$"
+)
+TRASH_PREFIX = ".build-gc-"
+SKIPPED_DIRS = {".git", "node_modules"}
+GIB = 1024**3
+
+
+def log(message):
+    print(f"{time.strftime('%F %T')} {message}", flush=True)
+
+
+def find_outputs(root):
+    for current, dirs, files in os.walk(root):
+        path = Path(current)
+        if ".rustc_info.json" in files:
+            yield "rust", path
+            dirs[:] = []
+        elif path.parent.name == ".blood" and path.name == "store-main" and "k2-objects" in dirs:
+            yield "blood", path
+            dirs[:] = []
+        else:
+            dirs[:] = [d for d in dirs if d not in SKIPPED_DIRS]
+
+
+def measure(path):
+    size = 0
+    newest = path.lstat().st_mtime
+    for current, dirs, files in os.walk(path):
+        for name in dirs + files:
+            try:
+                info = os.lstat(os.path.join(current, name))
+            except OSError:
+                continue
+            size += info.st_blocks * 512
+            newest = max(newest, info.st_mtime)
+    return size, newest
+
+
+def removable_parts(kind, path):
+    if kind == "blood":
+        return [path]
+    return [
+        entry
+        for entry in path.iterdir()
+        if entry.is_dir() and not entry.is_symlink() and COMPILER_DIR.match(entry.name)
+    ]
+
+
+def has_tracked_files(path):
+    inside = subprocess.run(
+        ["git", "-C", str(path.parent), "rev-parse", "--is-inside-work-tree"], capture_output=True, text=True
+    )
+    if inside.returncode != 0:
+        return False
+    tracked = subprocess.run(["git", "-C", str(path.parent), "ls-files", "--", path.name], capture_output=True, text=True)
+    return tracked.returncode != 0 or bool(tracked.stdout.strip())
+
+
+def is_in_use(path):
+    prefix = f"{path}/"
+    opened = subprocess.run(["lsof", "-n", "-P", "-w", "-Fn"], capture_output=True, text=True, errors="replace").stdout
+    if not opened:
+        return True
+    if any(line[1:].startswith(prefix) or line[1:] == str(path) for line in opened.splitlines()):
+        return True
+    commands = subprocess.run(["ps", "-axww", "-o", "command="], capture_output=True, text=True, errors="replace").stdout
+    return prefix in commands
+
+
+def hold_cargo_locks(parts):
+    held = []
+    for part in parts:
+        for lock in part.rglob(".cargo-lock") if part.name != "tmp" else []:
+            handle = open(lock, "a")
+            try:
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError:
+                handle.close()
+                for other in held:
+                    other.close()
+                return None
+            held.append(handle)
+    return held
+
+
+def remove(kind, path, slot_lock):
+    if slot_lock:
+        try:
+            slot_lock.mkdir()
+        except FileExistsError:
+            return "slot is locked"
+        (slot_lock / "pid").write_text(f"{os.getpid()}\n")
+    trashed = []
+    try:
+        if has_tracked_files(path):
+            return "contains tracked files"
+        if is_in_use(path):
+            return "in use"
+        parts = removable_parts(kind, path)
+        locks = hold_cargo_locks(parts) if kind == "rust" else []
+        if locks is None:
+            return "cargo is building"
+        for part in parts:
+            trash = part.with_name(f"{TRASH_PREFIX}{os.getpid()}-{part.name}")
+            part.rename(trash)
+            trashed.append(trash)
+        for lock in locks:
+            lock.close()
+    finally:
+        if slot_lock:
+            shutil.rmtree(slot_lock, ignore_errors=True)
+        for trash in trashed:
+            shutil.rmtree(trash, ignore_errors=True)
+    return None
+
+
+def clear_abandoned_trash(path):
+    for folder in (path, path.parent):
+        for trash in folder.glob(f"{TRASH_PREFIX}*"):
+            shutil.rmtree(trash, ignore_errors=True)
+
+
+def default_roots():
+    return [Path.home() / "projects", Path(tempfile.gettempdir()) / "opencode"]
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Remove idle Rust and Blood build output.")
+    parser.add_argument("roots", nargs="*", type=Path)
+    parser.add_argument("--idle-hours", type=float, default=24)
+    parser.add_argument("--slot-cap-gb", type=float, default=10)
+    parser.add_argument("--dry-run", action="store_true")
+    options = parser.parse_args()
+
+    single_run = open(Path(tempfile.gettempdir()) / "build-gc.lock", "w")
+    try:
+        fcntl.flock(single_run, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        sys.exit("another build-gc is running")
+
+    total = 0
+    for root in options.roots or default_roots():
+        root = root.resolve()
+        if not root.is_dir():
+            continue
+        for kind, path in list(find_outputs(root)):
+            if not options.dry_run:
+                clear_abandoned_trash(path)
+            sizes = [measure(part) for part in removable_parts(kind, path)]
+            size = sum(part_size for part_size, _ in sizes)
+            if not size:
+                continue
+            idle_hours = (time.time() - max(newest for _, newest in sizes)) / 3600
+            is_slot = path.with_name(f"{path.name}.lane").exists()
+            over_cap = is_slot and size > options.slot_cap_gb * GIB
+            if idle_hours < options.idle_hours and not over_cap:
+                continue
+            label = f"{size / GIB:.2f} GiB {kind} idle {idle_hours:.1f}h {path}"
+            if options.dry_run:
+                log(f"would remove {label}")
+                total += size
+                continue
+            reason = remove(kind, path, path.with_name(f"{path.name}.lock") if is_slot else None)
+            if reason:
+                log(f"kept {label}: {reason}")
+            else:
+                log(f"removed {label}")
+                total += size
+    log(f"{'would free' if options.dry_run else 'freed'} {total / GIB:.1f} GiB")
+
+
+main()
