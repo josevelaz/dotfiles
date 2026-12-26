@@ -19,15 +19,6 @@
     "zed"
   ],
   "skills": {
-    "agent-desktop": {
-      "installedAt": "2026-11-15T15:10:12.445Z",
-      "skillFolderHash": "2b8dc2b7d5927a1e21713db09683e1ca3e87f2bc",
-      "skillPath": "skills/agent-desktop/SKILL.md",
-      "source": "vercel-labs/agent-desktop",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/vercel-labs/agent-desktop.git",
-      "updatedAt": "2026-11-15T15:10:12.445Z"
-    },
     "blood": {
       "commit": "2d107f137191b2c89b36998034017627a48fbf34",
       "installedAt": "2026-12-23T02:40:35.313Z",
@@ -48,16 +39,6 @@
       "sourceType": "github",
       "sourceUrl": "https://github.com/coreyhaines31/marketingskills.git",
       "updatedAt": "2026-11-19T04:05:05.817Z"
-    },
-    "cro": {
-      "commit": "73573e94a06a39965978b3fa1f9c1eace8cebc7c",
-      "installedAt": "2026-11-19T04:05:05.821Z",
-      "skillFolderHash": "6d0838b0f09bae5d0e9fc971d81eacf874a862df",
-      "skillPath": "skills/cro/SKILL.md",
-      "source": "coreyhaines31/marketingskills",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/coreyhaines31/marketingskills.git",
-      "updatedAt": "2026-11-19T04:05:05.821Z"
     },
     "grill-design": {
       "installedAt": "2026-11-13T20:19:11.412Z",
