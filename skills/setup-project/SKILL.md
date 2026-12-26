@@ -26,7 +26,7 @@ Ask only for what is still open:
      - **Web + desktop + iOS** → **Rune** (Rust UI workspace).
 3. For an existing project on npm, Yarn or Bun, approval to migrate it to pnpm.
 
-Run `git init` when there is no repository; make no commits. Set `"private": true` and `"type": "module"`; publishing to npm is outside this skill.
+Run `git init` when there is no repository. Set `"private": true` and `"type": "module"`; publishing to npm is outside this skill.
 
 **Done when:** name, purpose, issue tracker, UI target branch (`none`, `effect-ui`, or `rune`), and any migration approval are known, and each later step is marked pending or already satisfied.
 
@@ -162,4 +162,4 @@ pnpm test -- --runs 5
 
 Plus the UI branch's build/check commands if a UI was configured. Review `git status` and the full diff, including new files.
 
-**Done when:** every check passes and every step is passed or blocked with a next action. Report the files changed, exact installed versions, check results, existing-source findings, and anything left unverified. Commit only when the user asks.
+**Done when:** every check passes and every step is passed or blocked with a next action. Report the files changed, exact installed versions, check results, existing-source findings, and anything left unverified. Once every check passes, commit the work in logical chunks.

@@ -85,10 +85,11 @@ Complete when the operation and target path are established and pre-existing wor
      "anti-slop/no-unknown-type-aliases": "error",
      "anti-slop/no-unsafe-dictionary-type": "error",
      "anti-slop/no-widen-then-assert": "error",
-     "anti-slop/require-readable-spacing": "error",
-     "anti-slop/require-safety-comment-for-type-assertion": "error"
+     "anti-slop/require-readable-spacing": "error"
    }
    ```
+
+   Leave `anti-slop/require-safety-comment-for-type-assertion` off: the global rules keep code free of comments.
 
    For `no-array-filter-map`, prefer lazy `.values().filter(...).map(...).toArray()` pipelines only when the target runtime supports iterator helpers; otherwise use an appropriate single `flatMap` or locally mutating reducer. Review callback order, indexes, sparse arrays, `thisArg`, and filtering semantics rather than mechanically rewriting chains. Unknown receiver types are deliberately not inferred by this AST/scope rule.
 
