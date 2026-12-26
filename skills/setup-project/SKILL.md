@@ -108,7 +108,8 @@ npm view @types/node version
    ```
    Keep existing checks inside `validate`.
 
-Keep all anti-slop rules at full strength:
+Keep every anti-slop rule in the template at full strength. It leaves out `require-safety-comment-for-type-assertion` because the project's `AGENTS.md` bans comments.
+
 - `anti-slop/require-readable-spacing` has an autofix: run `pnpm exec oxlint --type-aware --fix -A all -D anti-slop/require-readable-spacing .` then `pnpm run format`, and repeat until a pass changes nothing.
 - For `anti-slop/no-array-filter-map`, use `.values().filter(...).map(...).toArray()` only when `tsconfig.json` `lib` includes iterator helpers; otherwise use one `flatMap`.
 - Fix findings in source this run created by splitting responsibilities, never by disabling a rule, lowering a limit, or adding an unsafe cast. Report findings in pre-existing source and fix them only when asked.
@@ -143,7 +144,7 @@ Template `.github/workflows/ci.yml`, filling in the Node major from `engines.nod
 ## 9. Agent guidance
 
 1. Template `AGENTS.md`, filling in name, purpose, tracker line, and any UI-branch commands/rules (removing unused placeholder lines), then link `CLAUDE.md` to it with `ln -s AGENTS.md CLAUDE.md`. For an existing `AGENTS.md` or `CLAUDE.md`, preserve every instruction: keep repo-wide essentials in root and move topic-specific rules into `docs/agents/<topic>.md` behind a pointer.
-2. Template `docs/agents/domain.md`. Copy `docs/agents/issue-tracker-<linear|github|local>.md` to `docs/agents/issue-tracker.md` and fill in its placeholders.
+2. Template `docs/agents/domain.md`. When the target still has `CONTEXT.md` or `CONTEXT-MAP.md` as its glossary, rename them to `GLOSSARY.md` and `GLOSSARY-MAP.md` with `git mv` and update every reference. Copy `docs/agents/issue-tracker-<linear|github|local>.md` to `docs/agents/issue-tracker.md` and fill in its placeholders.
 3. Install `@tanstack/intent` as a dev dependency, add `"intent": { "skills": ["*"] }` to `package.json`, and run `pnpm exec intent install` to write its skill-loading block into `AGENTS.md`.
 
 **Done when:** no `<placeholder>` remains, every path `AGENTS.md` names exists, and `CLAUDE.md` resolves to `AGENTS.md`.
