@@ -114,9 +114,9 @@ Every ticket is either **HITL** (human in the loop, worked _with_ a human who sp
 
 Decision tickets:
 
-- **Research** (AFK): surface a fact a decision waits on from documentation, third-party APIs, or local knowledge bases. Resolved by a subagent that calls the Skill tool with "research". Use when knowledge outside the current working directory is required.
-- **Prototype** (HITL): make a cheap, rough artifact to react to by calling the Skill tool with "prototype", and link it as an asset. Use when "how should it look" or "how should it behave" is the key question.
-- **Grilling** (HITL): conversation, the default case. Call the Skill tool twice, for "grilling" and "domain-modeling".
+- **Research** (AFK): surface a fact a decision waits on from documentation, third-party APIs, or local knowledge bases. Resolved by a subagent that works from **primary sources** (official docs, source code, specs, first-party APIs), follows every claim back to the source that owns it, and writes one cited Markdown file. Use when knowledge outside the current working directory is required.
+- **Prototype** (HITL): make a cheap, throwaway artifact to react to, and link it as an asset. For look, use the `grill-design` skill; for behaviour, build a single HTML file whose controls push the state model through its hard cases and show the full state after each action. Use when "how should it look" or "how should it behave" is the key question.
+- **Grilling** (HITL): conversation, the default case. Run it as [GRILLING.md](../grill-with-docs/GRILLING.md) and [DOMAIN-MODELING.md](../grill-with-docs/DOMAIN-MODELING.md) describe.
 - **Task** (HITL or AFK): manual work a decision is blocked on: signing up for a service so its API can be judged, provisioning access, moving data so its shape can be seen. The agent drives it alone where it can; otherwise it hands the human a precise checklist. The answer records what was done and any facts later tickets depend on (credentials location, new URLs, row counts).
 
 Build tickets:
@@ -172,11 +172,11 @@ Three modes.
 
 User invokes with a loose idea.
 
-1. **Name the destination.** Call the Skill tool twice, for "grilling" and "domain-modeling", to pin down the finished change and a first rough **Done when**.
+1. **Name the destination.** Grill the user as [GRILLING.md](../grill-with-docs/GRILLING.md) and [DOMAIN-MODELING.md](../grill-with-docs/DOMAIN-MODELING.md) describe, to pin down the finished change and a first rough **Done when**.
 2. **Map the frontier.** Grill again, **breadth-first**: fan out across the whole space, surfacing the open decisions and the first steps takeable now. **If this surfaces no fog** and the whole journey is small enough to just do, you don't need a map. Stop and ask the user how they'd like to proceed.
 3. **Create the map** (label `wayfinder:map`): Destination, Done when and Notes filled in, the fog sketched into **Not yet specified**.
 4. **Create the tickets you can specify now** as child issues, then wire blocking edges in a **second pass** with real ids (a placeholder `#<n>` auto-links to an unrelated issue). Include the test seams ticket. Build tickets rarely graduate at charting; leave them in the fog until their decisions close.
-5. **Fire the research subagents.** For each research ticket, spin up a subagent with a fresh context window that calls the Skill tool with "research", capturing findings on a throwaway `research/<name>` branch with a context pointer from the ticket. Push the branch; open no PR.
+5. **Fire the research subagents.** For each research ticket, spin up a subagent with a fresh context window and the Research rules in [Ticket types](#ticket-types), capturing findings on a throwaway `research/<name>` branch with a context pointer from the ticket. Push the branch; open no PR.
 6. Stop: charting resolves no tickets.
 
 ### Work through the map

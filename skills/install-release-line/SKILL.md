@@ -43,7 +43,7 @@ Merge `package.json` scripts so `bun run validate` still runs the project's test
 
 Read [`GITHUB.md`](GITHUB.md) and apply every section that still fails its done check: the `release` environment, merge settings, Actions PR creation, compatible branch rules, bootstrap, and trusted publisher.
 
-Use `gh` and `npm` for those steps. If a dashboard click remains, invoke **wizard** for that click only.
+Use `gh` and `npm` for those steps. If a dashboard click remains, give the user the page URL and the exact click.
 
 **Done when:** the environment GET matches the workflow guard, trusted publishing is bound to `release.yml` and environment `release`, and either the package exists on npm or the exact remaining bootstrap command is listed.
 

@@ -3,7 +3,7 @@ name: grill-design
 description: Converge on a frontend look through rounds of prototypes and grilling verdicts. Use when the user wants to iterate on UI/visual taste against concrete variants, or a wayfinder prototype ticket names this skill.
 ---
 
-Run a `/grilling` session, using the `/prototype` skill — each question is asked with prototypes, not words:
+Run the interview as [GRILLING.md](../grill-with-docs/GRILLING.md) describes, asking each question with throwaway prototypes, not words:
 
 - Each round, build 5 radically different prototypes of the current design
   question into one live mocked app: one standalone HTML file (Artifact
