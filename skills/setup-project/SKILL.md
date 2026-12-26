@@ -1,6 +1,6 @@
 ---
 name: setup-project
-description: Set up a new or existing project on the Cloudflare stack: pnpm, TypeScript 7, Hono, Effect v4, Zod, Alchemy, Varlock, Tear, Oxlint with anti-slop rules, Oxfmt, Husky, GitHub Actions CI, and optional Effect UI + StyleX or Rune clients.
+description: "Set up a new or existing project on the Cloudflare stack: pnpm, TypeScript 7, Hono, Effect v4, Zod, Alchemy, Varlock, Tear, Oxlint with anti-slop rules, Oxfmt, Husky, GitHub Actions CI, and optional Effect UI + StyleX or Rune clients."
 disable-model-invocation: true
 ---
 
