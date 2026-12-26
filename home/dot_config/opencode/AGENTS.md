@@ -56,6 +56,18 @@ When a branch is ready, squash-merge it into the default branch (`main`, or `mas
 
 On a conflict, resolve it on the default branch and validate again before committing. On a rejected push, pull, rebase the squash commit onto the remote, and push again; the default branch is never force-pushed.
 
+# Worktrees
+
+Keep a worktree on this computer only while work in it is active: each one holds its own build output, and Rust `target` folders fill the disk. As soon as its work is merged, paused, handed off, or abandoned, offload it in the same session:
+
+1. **Commit** everything worth keeping, using a `wip` commit for unfinished work. Check `git status --short --ignored` for ignored files that exist nowhere else, such as a local `.env`, and tell the user before removing them.
+2. **Push** an unmerged branch with `git push -u origin <branch>`, then confirm `git ls-remote origin <branch>` shows the local HEAD. A merged branch follows [Merging](#merging) instead. If there is no remote or the push fails, keep the worktree and report it.
+3. **Remove** the worktree once no session or process is using it: `tools.opencode.worktree_remove` for one OpenCode lists, which keeps its list in step with git, otherwise `git worktree remove <path>`. Then delete the local branch with `git branch -D <branch>`.
+
+Offload only worktrees created for the current task; report others that look stale. To resume, fetch and create a new worktree from the remote branch.
+
+The work is done when `git worktree list` no longer shows the worktree and its folder is gone.
+
 # Autonomy
 
 Own each task end to end. Do every step you can reach with a tool, including setup, sign-in through existing sessions, verification, and cleanup.
