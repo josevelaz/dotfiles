@@ -134,6 +134,30 @@ def clear_abandoned_trash(path):
             shutil.rmtree(trash, ignore_errors=True)
 
 
+def process(kind, path, options):
+    if not options.dry_run:
+        clear_abandoned_trash(path)
+    sizes = [measure(part) for part in removable_parts(kind, path)]
+    size = sum(part_size for part_size, _ in sizes)
+    if not size:
+        return 0
+    idle_hours = (time.time() - max(newest for _, newest in sizes)) / 3600
+    is_slot = path.with_name(f"{path.name}.lane").exists()
+    over_cap = is_slot and size > options.slot_cap_gb * GIB
+    if idle_hours < options.idle_hours and not over_cap:
+        return 0
+    label = f"{size / GIB:.2f} GiB {kind} idle {idle_hours:.1f}h {path}"
+    if options.dry_run:
+        log(f"would remove {label}")
+        return size
+    reason = remove(kind, path, path.with_name(f"{path.name}.lock") if is_slot else None)
+    if reason:
+        log(f"kept {label}: {reason}")
+        return 0
+    log(f"removed {label}")
+    return size
+
+
 def default_roots():
     return [Path.home() / "projects", Path(tempfile.gettempdir()) / "opencode"]
 
@@ -158,28 +182,10 @@ def main():
         if not root.is_dir():
             continue
         for kind, path in list(find_outputs(root)):
-            if not options.dry_run:
-                clear_abandoned_trash(path)
-            sizes = [measure(part) for part in removable_parts(kind, path)]
-            size = sum(part_size for part_size, _ in sizes)
-            if not size:
+            try:
+                total += process(kind, path, options)
+            except FileNotFoundError:
                 continue
-            idle_hours = (time.time() - max(newest for _, newest in sizes)) / 3600
-            is_slot = path.with_name(f"{path.name}.lane").exists()
-            over_cap = is_slot and size > options.slot_cap_gb * GIB
-            if idle_hours < options.idle_hours and not over_cap:
-                continue
-            label = f"{size / GIB:.2f} GiB {kind} idle {idle_hours:.1f}h {path}"
-            if options.dry_run:
-                log(f"would remove {label}")
-                total += size
-                continue
-            reason = remove(kind, path, path.with_name(f"{path.name}.lock") if is_slot else None)
-            if reason:
-                log(f"kept {label}: {reason}")
-            else:
-                log(f"removed {label}")
-                total += size
     log(f"{'would free' if options.dry_run else 'freed'} {total / GIB:.1f} GiB")
 
 
