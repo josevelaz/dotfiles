@@ -9,7 +9,7 @@
   "repository": "https://github.com/josevelaz/dotfiles",
   "keywords": [
     "skills",
-    "agents-md",
+    "writing-for-agents",
     "release",
     "mailpit",
     "pihole",
@@ -20,7 +20,7 @@
     "playwright"
   ],
   "skills": [
-    "agents-md",
+    "writing-for-agents",
     "install-release-line",
     "mailpit",
     "pihole",
