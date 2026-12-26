@@ -137,7 +137,7 @@ Keep every anti-slop rule in the template at full strength. It leaves out `requi
 
 ## 8. GitHub Actions CI
 
-Template `.github/workflows/ci.yml`, filling in the Node major from `engines.node` and the exact pnpm version from `packageManager`. Remove any Buildkite config only if the user explicitly asks to migrate off it. When the project uses Rune, include the Rust checks from `references/ui-rune.md`.
+Template `.github/workflows/ci.yml`, filling in the Node major from `engines.node` and the exact pnpm version from `packageManager`. When the project uses Rune, include the Rust checks from `references/ui-rune.md`.
 
 **Done when:** `.github/workflows/ci.yml` runs `pnpm install --frozen-lockfile`, `pnpm run env:types`, `pnpm run validate`, and `pnpm test` with pnpm pinned to `packageManager` (and Rust checks when Rune is used).
 
