@@ -122,6 +122,14 @@
     }
   },
   "providers": {
+{{- if stat (joinPath .chezmoi.homeDir ".config/opencode/cliproxyapi.key") }}
+    "claude-agent": {
+      "settings": {
+        "baseURL": "http://100.91.156.55:8317",
+        "apiKey": "{file:~/.config/opencode/cliproxyapi.key}"
+      }
+    },
+{{- end }}
     "openai": {
       "settings": {
         "compaction": {
