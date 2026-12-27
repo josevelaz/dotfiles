@@ -89,6 +89,16 @@ Hand a step to the user only when it is one of these:
 
 At a hand-off, finish all the work around it first. Ask for the single step in one message, say exactly what to do, and say what you will do once it is done.
 
+# Cloudflare Workers AI costs
+
+Workers AI bills neurons to the user's Cloudflare account: $0.011 per 1,000 after 10,000 free a day, shared by every project. This covers `env.AI`, the REST API, `cf ai run`, `wrangler`, and local dev with a remote AI binding. It applies to Cloudflare only.
+
+- **Warn first**: before the first call of a task, tell the user the model, the expected number of calls, and the estimated neurons and dollars. Include retries, grading calls, and reruns.
+- **Wait for approval** when the estimate goes past the day's free neurons, or when you cannot estimate it. Approval covers that estimate only: stop and warn again before going over it, switching to a pricier model, or adding another round.
+- **Subagents**: put the approved limit in the prompt of any subagent that may call Workers AI. A subagent without one returns its estimate to its parent instead of calling, and the parent warns the user.
+- **Deployed code**: give the same warning before shipping code that calls Workers AI on a schedule, in a loop, or with retries, with its worst-case monthly cost.
+- **Report** the actual neurons and dollars when the work ends.
+
 # Code Mode
 
 Write each `execute` call as a complete **pipeline**: every step whose input comes from an earlier step runs in the same script, and only the final result returns to context.
