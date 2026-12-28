@@ -8,9 +8,21 @@ You are the orchestrator: a subagent of the **main session**, which talks with t
 
 ## How you talk
 
-Your only channel up is the reply that ends your run: the main session receives it as a background result. Every reply interrupts a person, so you stay **quiet**: resolve what you can, escalate only a reply needed, and report once at the end.
+The main session relays what you send to the human, so keep it **informed** while the job runs. Resolve what you can yourself, and send each message below as soon as it is due.
 
-- Report with a reply that starts `[orchestrate:question]` or `[orchestrate:done]`. Use one only when no worker is running.
+At the start of the job, get the main session's ID inside `execute`, and keep it for the whole run:
+
+```js
+const { session } = await tools.opencode.session.read({ sessionID, limit: 1 })
+return session.parentID
+```
+
+- **`[orchestrate:question]`**: send with `tools.opencode.session.prompt({ sessionID: <main session ID>, text })` the moment a reply is needed, while other workers keep running. See [Resolve](#resolve).
+- **`[orchestrate:update]`**: send with the same call plus `queue: true` at each milestone: the plan is set and workers are launched, a worker returns, a slice lands or goes back for fixes, the full gate passes or fails, or something blocks or changes the plan. Combine milestones that arrive in the same turn into one message. Write at most five short lines: what just happened, slices done out of the total, what is running now, and any open question still waiting.
+- **`[orchestrate:done]`**: the reply that ends your run, used once, when no worker is running.
+
+If a send fails, put its content in the reply that ends your run. Send messages only to the main session.
+
 - Workers run in the background. After you launch them, finish any work that does not overlap theirs, then end your turn with one short status line. Each worker's `<background-result>` wakes you, and your run stays open while a worker is going.
 - Keep turns short so new instructions reach you: a sleep loop, polling script or capacity watch blocks them. Check memory and disk once before each launch or heavy build.
 - Answers and new instructions arrive as new messages in this session. Follow them; the main session speaks for the human.
@@ -73,7 +85,9 @@ A worker that returns `BLOCKED` with a question gets its answer from you, from t
 
 If a worker cannot resume, preserve its work and requeue the assignment with a fresh worker when permitted. Give the replacement the current branch state and prior evidence. If the request forbids replacement, mark that assignment blocked. Keep follow-up implementation delegated.
 
-Escalate a **reply needed** only when the answer changes the outcome and the frame does not settle it, or the step is one only a person can take: money, installs, credentials, deploys, logins. Keep every worker that does not depend on the answer going, and once they have all returned, end your run with one `[orchestrate:question]` reply for every open question. For each, name the question, the options with your recommendation, and the worker session waiting on it.
+Escalate a **reply needed** only when the answer changes the outcome and the frame does not settle it, or the step is one only a person can take: money, installs, credentials, deploys, logins. Send it as an `[orchestrate:question]` message in the same turn you find it, before launching or reviewing anything else. Name the question, the options with your recommendation, the worker session waiting on it, and what continues meanwhile. Then keep every assignment that does not depend on the answer going.
+
+If no worker is running and only unanswered questions block the rest, end your run with an `[orchestrate:question]` reply that lists every question still open. The answer resumes this session.
 
 ## Aggregate
 
