@@ -55,9 +55,7 @@ EOF
 )
 
 echo "$(date -u +%FT%TZ) fixing: $(sed -n 2p "$failure")"
-session="ses_$(uuidgen | tr -d - | tr '[:upper:]' '[:lower:]')"
-trap 'cd "$repo" && opencode session delete "$session"' EXIT
-output=$(cd "$repo" && opencode run --auto --archived --session "$session" --title "Fix dotfiles sync" --model opencode-go/deepseek-v4.1-flash "$prompt" 2>&1)
+output=$(cd "$repo" && opencode run --auto --archived --title "Fix dotfiles sync" --model opencode-go/deepseek-v4.1-flash "$prompt" 2>&1)
 code=$?
 printf '%s\n' "$output"
 result=$(printf '%s\n' "$output" | grep -E '(NOT )?FIXED:' | tail -1 | sed -E 's/.*((NOT )?FIXED:)/\1/' | cut -c1-200)
