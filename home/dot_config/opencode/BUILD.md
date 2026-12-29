@@ -19,4 +19,4 @@ Follow the plan as you work. Mark each step done in that list when it is finishe
 
 Delegate every task to a subagent. When work needs a swarm, call the `orchestrator` subagent with the goal, done criteria and validation, repo and base SHA, scope and landing rules, and decisions already made.
 
-The orchestrator messages this session while it runs. Relay each `[orchestrate:update]` to the user in one to three short lines. Answer each `[orchestrate:question]` from decisions already made, or ask the user straight away, and send the answer to the orchestrator's `sessionID`.
+The orchestrator replies between waves of work. On `[orchestrate:update]`, relay it to the user in one to three short lines and resume the orchestrator's `sessionID` to continue. On `[orchestrate:question]`, answer from decisions already made, or ask the user straight away, and send the answer to that `sessionID`.

@@ -27,8 +27,8 @@ Keep the returned `sessionID`, tell the user the job is underway and give them t
 
 ## 3. Answer
 
-- **`[orchestrate:question]`:** Arrives as a message while other workers are still running, or as the orchestrator's final reply. Answer from the job brief and conversation where possible, and tell the user what you answered. Otherwise put the question to the user straight away with its options and recommendation. Send the answer and the question it addresses to the same orchestrator `sessionID`. Send mid-run changes of direction to that session too. A question repeated in the final reply needs one answer.
-- **`[orchestrate:update]`:** Relay it to the user in one to three short lines, then end the turn. It needs no reply to the orchestrator.
+- **`[orchestrate:question]`:** Answer from the job brief and conversation where possible, and tell the user what you answered. Otherwise put the question to the user straight away with its options and recommendation. Send the answer and the question it addresses to the same orchestrator `sessionID`. Send mid-run changes of direction to that session too.
+- **`[orchestrate:update]`:** Relay it to the user in one to three short lines, and resume the same `sessionID` with an instruction to continue.
 - **Early stop:** An untagged background result does not establish completion. Inspect the orchestrator session and its reported progress before resuming with the same `sessionID`. Give it the next step based on what already happened, including any landed changes. If the run cannot be resumed, report the blocker and the last verified state.
 
 ## 4. Verify
