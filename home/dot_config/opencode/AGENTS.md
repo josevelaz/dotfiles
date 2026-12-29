@@ -109,7 +109,7 @@ Write each `execute` call as a complete **pipeline**: every step whose input com
 - **Batch**: run independent reads and commands in one script with `Promise.all`. Write a file and run it in the same script, and have it print its own summary.
 - **Wait**: run long commands (installs, builds, test suites, scans) in the foreground and set `timeout` on `execute` itself, such as `timeout: 900000`, so one call returns the finished result. A script that still moves to the background reports through its `<background-result>`; read that rather than polling a log with `sleep` and `tail`.
 - **Quote**: put multi-line shell in an `inputs` block, since `$var` and `${var}` inside a JavaScript template string are read as JavaScript. Wait inside shell (`sleep`, an `until` loop); Code Mode has no timers.
-- **Signatures**: pass exactly the inputs a tool's catalog signature lists, and call `search` for any tool whose signature is not shown. Code Mode drops unknown inputs without an error: `tools.shell` takes only `command` and `workdir`, with no `timeout`.
+- **Signatures**: pass exactly the inputs a tool's catalog signature lists, and call `search` for any tool whose signature is not shown. Code Mode drops unknown inputs without an error: `tools.shell` takes `command`, `workdir`, `timeout` in milliseconds (default 10 minutes, `0` for none) and `persistent`.
 
 Return to the conversation between scripts only when the next step needs your own reasoning about the result, such as deciding how to fix a failure.
 
