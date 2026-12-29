@@ -106,8 +106,12 @@
         ]
       },
       "basalt": {
-        "type": "remote",
-        "url": "http://127.0.0.1:61006/mcp"
+        "type": "local",
+        "command": [
+          "{{ .chezmoi.homeDir }}/.local/share/basalt/bin/basalt-mcp",
+          "--name",
+          "opencode"
+        ]
       },
 {{- end }}
       "agent-device": {
