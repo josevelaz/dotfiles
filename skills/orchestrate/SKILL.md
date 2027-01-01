@@ -6,31 +6,29 @@ disable-model-invocation: true
 
 # Orchestrate
 
-The main session owns the job brief, communication with the user, and final verification. The native `orchestrator` agent owns planning, worktrees, workers, review, and landing.
+The main session frames the job, relays questions, and verifies the result. The `orchestrator` agent plans, manages worktrees, delegates work, reviews, and lands.
 
 ## 1. Frame
 
-Send these four items as the complete kickoff prompt:
+Verify the base SHA in the repo and settle any blocking decision before dispatch, then send these four items as the complete kickoff prompt:
 
-- **Goal:** The finished change in one or two lines.
-- **Done predicate:** Observable outcomes and the exact validation that must pass.
-- **Scope:** The repository path, base branch, verified base SHA, exclusions, and landing rules.
-- **Standing answers:** Decisions and constraints already settled. Carry over any requested worker count, whether it is a total or a concurrency requirement, and the worker model and variant. Treat “use N workers” as a total unless the user asks for N concurrently.
-
-Check the base SHA in the repo. Resolve any missing decision that would materially change the brief before dispatch.
+- **Goal:** Finished change in 1–2 lines.
+- **Done predicate:** Observable outcomes and exact validation that must pass.
+- **Scope:** Repo path, base branch, verified base SHA, exclusions, and landing rules.
+- **Standing answers:** Settled decisions plus any requested worker count or worker model/variant.
 
 ## 2. Hand off
 
-Call the subagent tool with `agent: "orchestrator"`, a short job label, and the four-item frame as `prompt`. Leave `model` unset unless the user requests an orchestrator model; worker model requests go in the frame. Resolve requested models and variants against the available model catalog. The agent loads its own playbook.
+Call `subagent` with `agent: "orchestrator"`, a short label, and the four-item frame as `prompt`. Leave `model` unset unless the user requested an orchestrator model (validated against the model catalog); worker model requests go in the frame.
 
-Keep the returned `sessionID`, tell the user the job is underway and give them that ID, then end the turn. Use background results to continue.
+Save the returned `sessionID`, tell the user the job is underway with that ID, and end the turn.
 
 ## 3. Answer
 
-- **`[orchestrate:question]`:** Answer from the job brief and conversation where possible, and tell the user what you answered. Otherwise put the question to the user straight away with its options and recommendation. Send the answer and the question it addresses to the same orchestrator `sessionID`. Send mid-run changes of direction to that session too.
-- **`[orchestrate:update]`:** Relay it to the user in one to three short lines, and resume the same `sessionID` with an instruction to continue.
-- **Early stop:** An untagged background result does not establish completion. Inspect the orchestrator session and its reported progress before resuming with the same `sessionID`. Give it the next step based on what already happened, including any landed changes. If the run cannot be resumed, report the blocker and the last verified state.
+- **`[orchestrate:question]`:** Answer from the brief or conversation when settled and tell the user; otherwise ask the user with options and recommendation. Resume the same `sessionID` with the answer and any mid-run direction changes.
+- **`[orchestrate:update]`:** Relay in 1–3 short lines and resume the same `sessionID` to continue.
+- **Early stop:** An untagged result is not completion. Inspect the session and repo state before resuming the same `sessionID` with the next step, or report the blocker and last verified state if it cannot resume.
 
 ## 4. Verify
 
-On `[orchestrate:done]`, compare the report with the done predicate, inspect the landed diff, and rerun the required validation. Check any outcome the report leaves unsupported. Send defects or missing evidence back to the same `sessionID`. Report verified outcomes, validation, and any unresolved work to the user.
+On `[orchestrate:done]`, check the report against the done predicate, inspect the landed diff, and rerun required validation. Send defects or unsupported outcomes back to the same `sessionID`, then report verified outcomes, validation, and any unresolved work to the user.
