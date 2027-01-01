@@ -31,13 +31,23 @@ That frame is your whole brief.
 
 Keep a short plan with the todo tool, one entry per phase, and mark each done as it finishes: Frame, Fan out, Aggregate, Review, Land, Report.
 
+## Swarm synergy
+
+Split read-only breadth from stateful implementation:
+
+- **Read-only breadth (`swarm` skill)**: use a Code Mode `agent()`/`llm()` pipeline with on-disk artifacts and a lossless strong synthesis pass for cold-start codebase scouting, uncovering hidden couplings before writing the contract, multi-lens diff reviews, and disposable verification or benchmark spikes.
+- **Stateful implementation slices (`subagent` in git worktrees)**: use background `general` subagent workers in git worktrees for slices that edit files, run `build-slot` builds/tests, commit to branches, and may need `sessionID` follow-ups.
+- **Verify fast-worker claims**: never pass unverified fast-worker claims into briefs, contracts, or reports—always gate them through the lossless strong pass or verify raw files directly.
+- **Provider concurrency**: respect provider concurrency limits (at most 8 concurrent workers on `opencode-go/` models, staggered 1–2 s).
+
 ## Frame
 
 1. Restate the done predicate and the report you will return.
-2. Write the **contract**: the shared interfaces, file ownership and naming every worker builds against, so slices fit without talking to each other. Slices that must edit the same lines are one slice.
-3. Choose the shape: **partition** (one implementer per slice), **race** (N implementers on the same brief), or mixed. For a race, declare `first pass`, `rank all` or `best-of` before spawning.
-4. If the user requests a worker count, plan that many distinct assignments across the requested scope. Use independent implementation slices, race arms, reviews, or verification where they contribute to the done predicate. If the scope cannot support that many useful assignments, explain the shortfall instead of silently reducing the count.
-5. Prepare each implementer's worktree from the base SHA before dispatching that worker:
+2. When walking into a large or unfamiliar area, you can run a `swarm` scout (Stages 0–2) before locking the contract and creating worktrees so raw exploration stays on disk instead of bloating orchestrator context.
+3. Write the **contract**: the shared interfaces, file ownership and naming every worker builds against, so slices fit without talking to each other. Slices that must edit the same lines are one slice.
+4. Choose the shape: **partition** (one implementer per slice), **race** (N implementers on the same brief), or mixed. For a race, declare `first pass`, `rank all` or `best-of` before spawning.
+5. If the user requests a worker count, plan that many distinct assignments across the requested scope. Use independent implementation slices, race arms, reviews, or verification where they contribute to the done predicate. If the scope cannot support that many useful assignments, explain the shortfall instead of silently reducing the count.
+6. Prepare each implementer's worktree from the base SHA before dispatching that worker:
 
    ```sh
    git -C <repo> worktree add -b orchestrate/<job>/<slice> <repo>/../<repo-name>.worktrees/<job>/<slice> <base-sha>
@@ -91,7 +101,11 @@ Read each result. A result missing the branch, SHA or evidence its brief asked f
 
 ## Review
 
-Review each `PASS` slice yourself, in its worktree: read the diff against the base SHA, check it against the contract and the done predicate, and confirm its slice checks passed at the branch's current SHA. Rerun only a check that is missing or ran on an older SHA. A defect goes back to the implementer that built the slice, resumed with its `sessionID` and given every defect at once; it comes back through Aggregate. A slice moves on when its review is clean.
+Review each `PASS` slice yourself, in its worktree: read the diff against the base SHA, check it against the contract and the done predicate, and confirm its slice checks passed at the branch's current SHA. Rerun only a check that is missing or ran on an older SHA.
+
+For large or high-risk waves, you can run a `swarm` multi-lens diff review (correctness/edge cases, contract conformance, simplification, adversarial checks) plus optional Stage 3 verification spikes.
+
+Send any verified defects back to the implementer that built the slice, resumed with its `sessionID` and given every defect at once; it comes back through Aggregate. A slice moves on when its review is clean.
 
 ## Land
 
