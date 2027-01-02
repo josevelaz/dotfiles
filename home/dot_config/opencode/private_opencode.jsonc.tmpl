@@ -135,21 +135,9 @@
     },
     "fireworks-ai": {
       "models": {
-                "deepseek-v4p1-flash-1214-ultrafast": {
+                "deepseek-1214-ultrafast": {
           "modelID": "accounts/fireworks/routers/deepseek-v4p1-flash-1214-ultrafast",
-          "name": "DeepSeek V4.1 Flash 1214 Ultra-fast",
-          "limit": { "context": 1048576, "output": 384000 },
-          "cost": { "input": 0.375, "output": 1.5, "cache": { "read": 0.0075, "write": 0 } },
-          "capabilities": {
-            "tools": true,
-            "input": ["text", "image"],
-            "output": ["text"],
-            "temperature": true,
-            "reasoning": { "supported": true, "effort": ["low", "high", "max"] }
-          }
-        },
-        "accounts/fireworks/routers/deepseek-v4p1-flash-1214-ultrafast": {
-          "name": "DeepSeek V4.1 Flash 1214 Ultra-fast",
+          "name": "DeepSeek 1214 UltraFast (Fireworks Nexus)",
           "limit": { "context": 1048576, "output": 384000 },
           "cost": { "input": 0.375, "output": 1.5, "cache": { "read": 0.0075, "write": 0 } },
           "capabilities": {
