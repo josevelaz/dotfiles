@@ -133,6 +133,25 @@
         }
       }
     },
+    "xai": {
+      "models": {
+        "grok-5-beta": {
+          "name": "Grok 5 Beta",
+          "family": "grok",
+          "attachment": true,
+          "reasoning": true,
+          "tool_call": true,
+          "limit": {
+            "context": 576000,
+            "output": 500000
+          },
+          "modalities": {
+            "input": ["text", "image", "pdf"],
+            "output": ["text"]
+          }
+        }
+      }
+    },
     "fireworks-ai": {
       "models": {
                 "accounts/fireworks/models/hy4p1-flash-priority": { "disabled": true },
